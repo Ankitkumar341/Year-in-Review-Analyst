@@ -41,33 +41,33 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
 
             <nav class="tab-nav" aria-label="Workspace sections">
               <button type="button" [class.active]="activeTab() === 'vault'" (click)="switchTab('vault')">
-                <i class="pi pi-inbox"></i> <span>1. Evidence</span>
+                <i class="pi" [class.pi-check]="evidence().length && activeTab() === 'vault'" [class.pi-inbox]="!evidence().length || activeTab() !== 'vault'"></i>
+                <span>1. Evidence</span>
                 @if (evidence().length) {
                   <span class="nav-count">{{ evidence().length }}</span>
                 }
               </button>
               <button type="button" [class.active]="activeTab() === 'review'" [disabled]="!review()" (click)="switchTab('review')">
-                <i class="pi pi-chart-bar"></i> <span>2. Review</span>
+                <span>2. Review</span>
               </button>
               <button type="button" [class.active]="activeTab() === 'ask'" [disabled]="!review()" (click)="switchTab('ask')">
-                <i class="pi pi-comments"></i> <span>3. Ask &amp; Plan</span>
+                <span>3. Ask &amp; Plan</span>
               </button>
               <button type="button" [class.active]="activeTab() === 'story'" [disabled]="!review()" (click)="openStoryTab()">
-                <i class="pi pi-share-alt"></i> <span>4. Story</span>
+                <span>4. Story</span>
               </button>
             </nav>
 
             <div class="header-actions">
-              <button type="button" class="hdr-link" (click)="openFeedback('issue')" title="Report an Issue">
-                <i class="pi pi-flag"></i> <span class="hide-sm">Report Issue</span>
-              </button>
-              <button type="button" class="hdr-link" (click)="openFeedback('feedback')" title="Send Feedback">
-                <i class="pi pi-envelope"></i> <span class="hide-sm">Feedback</span>
+              <button type="button" class="hdr-link" (click)="openFeedback('issue')" title="Report an Issue or Send Feedback" aria-label="Report an Issue or Send Feedback">
+                <i class="pi pi-flag"></i> <span class="hide-sm">Feedback</span>
               </button>
               <button type="button" class="user-pill" (click)="auth.logout()" title="Sign out" aria-label="Sign out of YearLens">
                 <i class="pi" [class.pi-google]="auth.user()?.accessType === 'Google'" [class.pi-user]="auth.user()?.accessType === 'Guest'"></i>
-                <span class="hide-sm">{{ auth.user()?.displayName }}</span>
-                <span class="signout-label hide-sm">· Sign out</span>
+                <div class="user-meta hide-sm">
+                  <span class="user-name">{{ auth.user()?.displayName }}</span>
+                  <span class="user-sub">Sign out</span>
+                </div>
                 <i class="pi pi-sign-out"></i>
               </button>
             </div>
@@ -79,7 +79,7 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
             <div class="banner banner-error" role="alert">
               <i class="pi pi-exclamation-triangle"></i>
               <span>{{ globalError() }}</span>
-              <button type="button" class="banner-close" (click)="globalError.set('')"><i class="pi pi-times"></i></button>
+              <button type="button" class="banner-close" (click)="globalError.set('')" aria-label="Dismiss error"><i class="pi pi-times"></i></button>
             </div>
           }
 
@@ -93,68 +93,106 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
           <!-- TAB 1: EVIDENCE VAULT -->
           @if (activeTab() === 'vault') {
             <section class="fade-in">
-              <div class="section-head">
-                <div>
-                  <h1 class="serif">Evidence Vault</h1>
-                  <p class="muted">
-                    Bring any mix of journal notes, calendar exports (<code>.ics</code>), expense or activity CSVs,
-                    project logs, and retros. Mark sensitive items private before generating your shareable story.
-                  </p>
-                </div>
-                <div class="head-cta">
-                  <button type="button" class="btn-secondary btn" [disabled]="loadingSample()" (click)="loadSample()">
+              <!-- Editorial Hero -->
+              <div class="vault-hero">
+                <h1 class="serif hero-title">Your honest 2026 Year in Review —<br />no fluff, just evidence.</h1>
+                <p class="hero-sub">
+                  Drop in your journal notes, calendar (<code>.ics</code>), or expense CSVs.<br />
+                  We find your real patterns, goal gaps, and generate a privacy-safe story.
+                </p>
+                <div class="hero-ctas">
+                  <button type="button" class="btn-primary btn btn-hero" [disabled]="loadingSample()" (click)="loadSample()">
                     <i class="pi" [class.pi-spin]="loadingSample()" [class.pi-spinner]="loadingSample()" [class.pi-sparkles]="!loadingSample()"></i>
-                    Load Sample Year
+                    {{ loadingSample() ? 'Loading Sample…' : 'Try Sample Year (Instant Demo)' }}
                   </button>
-                  <button type="button" class="btn-primary btn" [disabled]="!evidence().length || analyzing()" (click)="runAnalysis()" [title]="!evidence().length ? 'Add records or load the sample year first' : 'Analyze your year with 3-tier AI'">
-                    <i class="pi" [class.pi-spin]="analyzing()" [class.pi-spinner]="analyzing()" [class.pi-bolt]="!analyzing()"></i>
-                    {{ analyzing() ? 'Analyzing…' : 'Analyze My Year' }}
-                  </button>
+                  <label class="btn-outline btn btn-hero" tabindex="0">
+                    <i class="pi pi-upload"></i> Upload My Data
+                    <input type="file" accept=".txt,.md,.csv,.ics,.json" (change)="onFileUpload($event)" hidden />
+                  </label>
+                </div>
+                <p class="hero-trust"><i class="pi pi-shield"></i> Private items stripped server-side before story generation. No data sold.</p>
+              </div>
+
+              <!-- 3-Step Horizontal Overview -->
+              <div class="steps-strip">
+                <div class="step-card">
+                  <div class="step-icon"><i class="pi pi-file"></i></div>
+                  <div>
+                    <strong>1. Drop Files (100% Private)</strong>
+                    <p>Journal notes, calendar exports, or CSV activity logs.</p>
+                  </div>
+                </div>
+                <div class="step-card">
+                  <div class="step-icon"><i class="pi pi-chart-line"></i></div>
+                  <div>
+                    <strong>2. Spot Real Patterns</strong>
+                    <p>Evidence-backed patterns, goal-to-habit gaps, and turning points.</p>
+                  </div>
+                </div>
+                <div class="step-card">
+                  <div class="step-icon"><i class="pi pi-book"></i></div>
+                  <div>
+                    <strong>3. Get Shareable Story</strong>
+                    <p>A privacy-safe review to share or export as a polished PDF.</p>
+                  </div>
                 </div>
               </div>
 
+              <!-- Main Dual Cards -->
               <div class="vault-grid">
-                <div class="warm-card">
+                <div class="warm-card add-card">
                   <h2 class="serif card-title">Add Records</h2>
-                  <div class="field-row">
-                    <label class="field">
-                      <span>Source Format</span>
-                      <select [(ngModel)]="sourceType">
-                        <option value="MIXED">Auto-detect (Recommended)</option>
-                        <option value="JOURNAL">Journal / Notes</option>
-                        <option value="CALENDAR">Calendar (.ics)</option>
-                        <option value="EXPENSE_CSV">Expense CSV</option>
-                        <option value="ACTIVITY_CSV">Activity CSV</option>
-                        <option value="PROJECT_LOG">Project Log</option>
-                        <option value="RETROSPECTIVE">Retrospective</option>
-                      </select>
-                    </label>
-                    <label class="field">
-                      <span>Source Label</span>
-                      <input type="text" [(ngModel)]="sourceName" placeholder="e.g., Q1-Q4 Notes" />
-                    </label>
+
+                  <div
+                    class="dropzone"
+                    [class.drag-over]="isDragging()"
+                    (dragover)="onDragOver($event)"
+                    (dragleave)="isDragging.set(false)"
+                    (drop)="onFileDrop($event)">
+                    <i class="pi pi-upload drop-icon"></i>
+                    <p class="drop-title">
+                      Drag &amp; drop files here or
+                      <label class="browse-link">
+                        browse
+                        <input type="file" accept=".txt,.md,.csv,.ics,.json" (change)="onFileUpload($event)" hidden />
+                      </label>
+                      (<code>.txt</code>, <code>.md</code>, <code>.csv</code>, <code>.ics</code>)
+                    </p>
+                    <div class="format-pills" role="group" aria-label="Source format">
+                      @for (fmt of formatOptions; track fmt.value) {
+                        <button
+                          type="button"
+                          class="fmt-pill"
+                          [class.active]="sourceType === fmt.value"
+                          (click)="sourceType = fmt.value">
+                          <i class="pi" [class]="fmt.icon"></i> {{ fmt.label }}
+                        </button>
+                      }
+                    </div>
                   </div>
 
                   <textarea
                     class="paste-box"
-                    rows="7"
+                    rows="4"
                     [(ngModel)]="rawInput"
-                    placeholder="Paste dated journal notes, CSV rows, .ics calendar events, or team retros here…"></textarea>
+                    placeholder="Or paste dated notes, thoughts, CSV rows, or retros here…"></textarea>
 
                   <div class="import-actions">
-                    <label class="file-btn btn-secondary">
-                      <i class="pi pi-upload"></i> Upload File (.txt, .md, .csv, .ics)
-                      <input type="file" accept=".txt,.md,.csv,.ics,.json" (change)="onFileUpload($event)" hidden />
-                    </label>
-                    <button type="button" class="btn-primary btn" [disabled]="!rawInput.trim() || parsing()" (click)="parseInput()" [title]="!rawInput.trim() ? 'Paste notes or upload a file first' : 'Parse and add to your Evidence Vault'">
+                    <input type="text" class="label-inline" [(ngModel)]="sourceName" placeholder="Source label (e.g., Q1–Q4 Notes)" aria-label="Source label" />
+                    <button
+                      type="button"
+                      class="btn-secondary btn"
+                      [disabled]="!rawInput.trim() || parsing()"
+                      (click)="parseInput()"
+                      [title]="!rawInput.trim() ? 'Paste notes or upload a file first' : 'Parse and add to your Evidence Vault'">
                       <i class="pi pi-plus"></i> {{ parsing() ? 'Parsing…' : 'Add to Vault' }}
                     </button>
                   </div>
                 </div>
 
-                <div class="warm-card">
+                <div class="warm-card context-card">
                   <h2 class="serif card-title">Review Context &amp; Privacy Guard</h2>
-                  <div class="field-row">
+                  <div class="field-row-asym">
                     <label class="field">
                       <span>Review Title</span>
                       <input type="text" [(ngModel)]="reviewTitle" placeholder="2026 Year in Review" />
@@ -168,44 +206,46 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
                     </label>
                   </div>
                   <label class="field">
-                    <span>Stated Goals (used to spot goal-to-evidence gaps)</span>
+                    <span>Stated Goals</span>
                     <input type="text" [(ngModel)]="userGoals" placeholder="e.g., Protect deep focus, run consistently, read 12 books" />
                   </label>
                   <label class="field">
-                    <span>Private Keywords (comma-separated — always redacted from shared story)</span>
+                    <span>Private Keywords</span>
                     <input type="text" [(ngModel)]="privateKeywordsInput" placeholder="e.g., therapy, salary, medical, client-name" />
                   </label>
 
                   @if (tierLoading()) {
                     <div class="tier-strip">
                       <span class="tier-dot"></span>
-                      <span>Checking AI tier availability…</span>
+                      <span>Checking AI analysis pipeline…</span>
                     </div>
                   } @else if (tierStatus()) {
-                    <div class="tier-strip">
-                      <span class="tier-dot" [class.on]="tierStatus()!.geminiConfigured"></span>
-                      <span>Gemini Tier 1: {{ tierStatus()!.geminiConfigured ? 'Ready' : 'Off' }}</span>
-                      <span class="tier-dot" [class.on]="tierStatus()!.groqConfigured"></span>
-                      <span>Groq Tier 2: {{ tierStatus()!.groqConfigured ? 'Ready' : 'Off' }}</span>
+                    <div class="tier-strip tier-ready">
                       <span class="tier-dot on"></span>
-                      <span>Deterministic Tier 3: Ready</span>
+                      <span>
+                        AI Analysis Ready ·
+                        T1 Gemini: {{ tierStatus()!.geminiConfigured ? 'On' : 'Off' }} ·
+                        T2 Groq: {{ tierStatus()!.groqConfigured ? 'On' : 'Off' }} ·
+                        T3 Verified Engine: On
+                      </span>
                     </div>
                   } @else {
                     <div class="tier-strip tier-offline">
                       <span class="tier-dot"></span>
-                      <span>Analysis service is currently connecting. If you just deployed, link your live backend URL.</span>
+                      <span>Analysis service is connecting — link your live backend URL if just deployed.</span>
                     </div>
                   }
                 </div>
               </div>
 
+              <!-- Indexed Evidence List (shown once records are loaded) -->
               @if (evidence().length) {
                 <div class="warm-card mt-1">
                   <div class="list-head">
                     <div>
-                      <h3 class="serif card-title" style="margin-bottom:0.15rem">
+                      <h2 class="serif card-title" style="margin-bottom:0.15rem">
                         Indexed Evidence ({{ evidence().length }} items · {{ privateCount() }} private)
-                      </h3>
+                      </h2>
                       <p class="muted small">
                         @if (isSampleLoaded()) {
                           <span class="badge badge-moderate">Sample Dataset</span>
@@ -240,23 +280,42 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
                           class="lock-btn"
                           [class.locked]="ev.privateItem"
                           (click)="togglePrivacy(ev)"
-                          [title]="ev.privateItem ? 'Private (excluded from story)' : 'Click to mark private'">
+                          [title]="ev.privateItem ? 'Private (excluded from story)' : 'Click to mark private'"
+                          [attr.aria-label]="ev.privateItem ? 'Unmark private' : 'Mark private'">
                           <i class="pi" [class.pi-lock]="ev.privateItem" [class.pi-lock-open]="!ev.privateItem"></i>
                         </button>
                       </div>
                     }
                   </div>
                 </div>
-              } @else {
-                <div class="empty-state warm-card mt-1">
-                  <i class="pi pi-folder-open"></i>
-                  <h2 class="serif">Your Evidence Vault is empty</h2>
-                  <p class="muted">Paste your notes above, upload a CSV/ICS file, or load the realistic sample year to test the full workflow in seconds.</p>
-                  <button type="button" class="btn-primary btn" style="margin-top:0.9rem" [disabled]="loadingSample()" (click)="loadSample()">
-                    <i class="pi pi-sparkles"></i> Try Sample Year Now
-                  </button>
-                </div>
               }
+
+              <!-- Bottom Evidence Action Bar -->
+              <div class="bottom-vault-bar">
+                <div class="bar-left">
+                  <span class="bar-label">Evidence Vault</span>
+                  <div class="sample-pills">
+                    <button type="button" class="sample-pill" [disabled]="loadingSample()" (click)="loadSample()">
+                      <i class="pi pi-code"></i> Sample: 2026 Dev Journal &amp; Expenses
+                    </button>
+                    <button type="button" class="sample-pill" (click)="openFeedback('issue')">
+                      <i class="pi pi-flag"></i> Report Issue
+                    </button>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  class="btn-primary btn btn-analyze"
+                  [disabled]="!evidence().length || analyzing()"
+                  (click)="runAnalysis()"
+                  [title]="!evidence().length ? 'Add records or load the sample year first' : 'Analyze your year with 3-tier AI'">
+                  @if (analyzing()) {
+                    <i class="pi pi-spin pi-spinner"></i> Analyzing…
+                  } @else {
+                    Analyze My Year <i class="pi pi-arrow-right"></i>
+                  }
+                </button>
+              </div>
             </section>
           }
 
@@ -295,7 +354,7 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
               <div class="warm-card mt-1">
                 <div class="list-head">
                   <div>
-                    <h3 class="serif card-title" style="margin-bottom:0.15rem">Monthly Drain Index (Click a month to inspect evidence)</h3>
+                    <h2 class="serif card-title" style="margin-bottom:0.15rem">Monthly Drain Index (Click a month to inspect evidence)</h2>
                     <p class="muted small">Taller terracotta bars indicate higher draining pressure. Hollow bars indicate zero logged evidence (never guessed).</p>
                   </div>
                   @if (selectedMonthFilter()) {
@@ -434,7 +493,7 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
           @if (activeTab() === 'ask' && review()) {
             <section class="fade-in">
               <div class="warm-card">
-                <h2 class="serif">Ask Anything About Your Year</h2>
+                <h1 class="serif card-title-lg">Ask Anything About Your Year</h1>
                 <p class="muted small">Every answer cites exact vault records and plainly admits when evidence is thin or missing.</p>
 
                 <div class="quick-prompts">
@@ -485,15 +544,15 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
 
                 <div class="ksa-grid">
                   <div class="ksa-col keep">
-                    <h4><i class="pi pi-check-circle"></i> Keep</h4>
+                    <h3><i class="pi pi-check-circle"></i> Keep</h3>
                     <ul>@for (item of review()!.yearAheadPlan.keepList; track $index) { <li>{{ item }}</li> }</ul>
                   </div>
                   <div class="ksa-col stop">
-                    <h4><i class="pi pi-ban"></i> Stop</h4>
+                    <h3><i class="pi pi-ban"></i> Stop</h3>
                     <ul>@for (item of review()!.yearAheadPlan.stopList; track $index) { <li>{{ item }}</li> }</ul>
                   </div>
                   <div class="ksa-col adjust">
-                    <h4><i class="pi pi-sliders-h"></i> Adjust</h4>
+                    <h3><i class="pi pi-sliders-h"></i> Adjust</h3>
                     <ul>@for (item of review()!.yearAheadPlan.adjustList; track $index) { <li>{{ item }}</li> }</ul>
                   </div>
                 </div>
@@ -521,13 +580,13 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
               <div class="warm-card">
                 <div class="section-head" style="margin-bottom:0.85rem">
                   <div>
-                    <h2 class="serif" style="margin-bottom:0.2rem">Shareable Year-in-Review Story</h2>
+                    <h1 class="serif card-title-lg" style="margin-bottom:0.2rem">Shareable Year-in-Review Story</h1>
                     <p class="muted small">
                       Private items ({{ privateCount() }} locked) are stripped on the server <em>before</em> story generation and verified clean.
                     </p>
                   </div>
                   <div class="tone-row">
-                    <select [(ngModel)]="storyTone" class="tone-select">
+                    <select [(ngModel)]="storyTone" class="tone-select" aria-label="Story tone">
                       <option value="PERSONAL">Personal Tone</option>
                       <option value="TEAM">Team Tone</option>
                       <option value="PUBLIC">Public / LinkedIn</option>
@@ -569,11 +628,11 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
         <!-- Evidence Inspector Modal -->
         @if (inspectedEvidence()) {
           <div class="overlay" (click)="inspectedEvidence.set(null)">
-            <div class="ev-modal fade-in" (click)="$event.stopPropagation()">
+            <div class="ev-modal fade-in" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
               <div class="ev-modal-head">
                 <span class="evidence-chip">{{ inspectedEvidence()!.id }}</span>
                 <strong>{{ inspectedEvidence()!.dateLabel }} · {{ inspectedEvidence()!.sourceName }}</strong>
-                <button type="button" class="banner-close" (click)="inspectedEvidence.set(null)"><i class="pi pi-times"></i></button>
+                <button type="button" class="banner-close" (click)="inspectedEvidence.set(null)" aria-label="Close"><i class="pi pi-times"></i></button>
               </div>
               <p class="ev-modal-content">{{ inspectedEvidence()!.content }}</p>
               <div class="ev-modal-foot">
@@ -598,74 +657,134 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
     }
   `,
   styles: [`
-    .app-shell { min-height: 100vh; display: flex; flex-direction: column; }
+    .app-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background:
+        radial-gradient(circle at 8% 4%, rgba(184, 92, 56, 0.055), transparent 36%),
+        radial-gradient(circle at 92% 96%, rgba(56, 102, 82, 0.05), transparent 40%),
+        var(--bg-canvas);
+    }
     .topbar {
       position: sticky; top: 0; z-index: 50;
-      background: rgba(250, 247, 242, 0.92);
-      backdrop-filter: blur(8px);
+      background: rgba(250, 247, 242, 0.94);
+      backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border-warm);
     }
     .topbar-inner {
-      max-width: 1220px; margin: 0 auto; padding: 0.65rem 1.25rem;
-      display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: nowrap;
+      max-width: 1180px; margin: 0 auto; padding: 0.72rem 1.25rem;
+      display: flex; align-items: center; justify-content: space-between; gap: 0.9rem; flex-wrap: nowrap;
     }
-    .brand { display: flex; align-items: center; gap: 0.6rem; }
+    .brand { display: flex; align-items: center; gap: 0.65rem; flex-shrink: 0; }
     .brand-mark {
-      width: 34px; height: 34px; border-radius: 9px;
-      background: var(--accent-terra); color: #fff;
-      display: grid; place-items: center;
+      width: 36px; height: 36px; border-radius: 50%;
+      background: linear-gradient(135deg, #c66a45, #a94f2e); color: #fff;
+      display: grid; place-items: center; font-size: 1.05rem;
+      box-shadow: 0 2px 8px rgba(184, 92, 56, 0.25);
     }
-    .brand-name { font-size: 1.15rem; font-weight: 700; line-height: 1.1; }
-    .brand-tag { font-size: 0.72rem; color: var(--ink-muted); }
-    .tab-nav { display: flex; gap: 0.25rem; flex-wrap: nowrap; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .brand-name { font-size: 1.18rem; font-weight: 700; line-height: 1.1; color: var(--ink-primary); }
+    .brand-tag { font-size: 0.71rem; color: var(--ink-muted); }
+
+    /* Pill Stepper matching editorial mockup */
+    .tab-nav {
+      display: inline-flex; align-items: center; gap: 0.2rem;
+      background: var(--bg-surface); border: 1px solid var(--border-warm);
+      padding: 0.24rem; border-radius: 999px;
+      max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+    }
     .tab-nav::-webkit-scrollbar { display: none; }
-    .signout-label { color: var(--ink-muted); font-weight: 500; }
-    .tier-offline { background: var(--bg-ochre-soft); color: #6b470b; }
     .tab-nav button {
-      border: 1px solid transparent; background: transparent; color: var(--ink-secondary);
-      padding: 0.44rem 0.68rem; border-radius: 999px; font-weight: 600; font-size: 0.81rem;
+      border: none; background: transparent; color: var(--ink-secondary);
+      padding: 0.44rem 0.85rem; border-radius: 999px; font-weight: 600; font-size: 0.81rem;
       display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; white-space: nowrap;
-      font-family: var(--font-sans);
+      font-family: var(--font-sans); transition: all 0.16s ease;
     }
-    .tab-nav button:hover:not(:disabled) { background: var(--bg-subtle); color: var(--ink-primary); }
-    .tab-nav button.active { background: var(--bg-surface); border-color: var(--border-strong); color: var(--accent-terra); }
-    .tab-nav button:disabled { opacity: 0.42; cursor: not-allowed; }
+    .tab-nav button:hover:not(:disabled):not(.active) { background: var(--bg-subtle); color: var(--ink-primary); }
+    .tab-nav button.active { background: var(--accent-terra); color: #fff; box-shadow: 0 2px 6px rgba(184, 92, 56, 0.25); }
+    .tab-nav button:disabled { opacity: 0.45; cursor: not-allowed; }
     .nav-count {
-      background: var(--accent-terra); color: #fff; font-size: 0.68rem;
-      padding: 0.08rem 0.42rem; border-radius: 999px;
+      background: rgba(255,255,255,0.28); color: inherit; font-size: 0.68rem;
+      padding: 0.06rem 0.42rem; border-radius: 999px;
     }
-    .header-actions { display: flex; align-items: center; gap: 0.45rem; }
-    .hdr-link, .user-pill {
-      background: transparent; border: 1px solid var(--border-warm); color: var(--ink-secondary);
-      padding: 0.42rem 0.68rem; border-radius: 8px; font-size: 0.78rem; font-weight: 600;
-      display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer;
-      font-family: var(--font-sans);
+    .tab-nav button:not(.active) .nav-count { background: var(--bg-terra-soft); color: var(--accent-terra); }
+
+    .header-actions { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
+    .hdr-link {
+      background: var(--bg-surface); border: 1px solid var(--border-warm); color: var(--ink-secondary);
+      padding: 0.48rem 0.72rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; font-family: var(--font-sans);
     }
-    .hdr-link:hover, .user-pill:hover { background: var(--bg-subtle); color: var(--ink-primary); }
-    .container { max-width: 1180px; width: 100%; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
-    .banner {
-      display: flex; align-items: center; gap: 0.6rem; padding: 0.75rem 1rem;
-      border-radius: var(--radius-sm); margin-bottom: 1rem; font-size: 0.88rem;
+    .hdr-link:hover { background: var(--bg-subtle); color: var(--ink-primary); }
+    .user-pill {
+      background: var(--bg-surface); border: 1px solid var(--border-warm); color: var(--ink-primary);
+      padding: 0.32rem 0.75rem 0.32rem 0.55rem; border-radius: 999px; font-size: 0.78rem;
+      display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; font-family: var(--font-sans);
     }
-    .banner-error { background: #f8ecea; color: var(--accent-rust); border: 1px solid #e7b8b3; }
-    .banner-ok { background: var(--bg-sage-soft); color: var(--accent-sage); border: 1px solid #b9d5c8; }
-    .banner-close { margin-left: auto; background: transparent; border: none; cursor: pointer; color: inherit; }
-    .section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
-    .section-head h1 { margin-bottom: 0.25rem; font-size: 1.85rem; }
-    .muted { color: var(--ink-secondary); margin: 0; }
-    .small { font-size: 0.82rem; }
-    .head-cta { display: flex; gap: 0.6rem; flex-wrap: wrap; }
-    .btn {
-      padding: 0.6rem 1.05rem; font-size: 0.88rem; font-family: var(--font-sans);
-      display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer;
-      border-radius: var(--radius-sm); border: 1px solid transparent;
+    .user-pill:hover { background: var(--bg-subtle); border-color: var(--border-strong); }
+    .user-meta { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
+    .user-name { font-weight: 600; font-size: 0.78rem; }
+    .user-sub { font-size: 0.66rem; color: var(--ink-muted); }
+
+    .container { max-width: 1120px; width: 100%; margin: 0 auto; padding: 1.5rem 1.25rem 2.5rem; }
+
+    /* Hero Section */
+    .vault-hero { text-align: center; padding: 1.4rem 0 1.65rem; max-width: 680px; margin: 0 auto; }
+    .hero-title { font-size: 2.35rem; line-height: 1.14; font-weight: 700; color: var(--ink-primary); margin-bottom: 0.75rem; }
+    .hero-sub { font-size: 1rem; color: var(--ink-secondary); margin: 0 0 1.35rem; line-height: 1.55; }
+    .hero-sub code { background: var(--bg-subtle); padding: 0.08rem 0.35rem; border-radius: 5px; font-size: 0.88em; }
+    .hero-ctas { display: flex; justify-content: center; gap: 0.75rem; flex-wrap: wrap; }
+    .btn-hero { padding: 0.72rem 1.35rem; font-size: 0.92rem; border-radius: 10px; font-weight: 600; }
+    .btn-outline {
+      background: var(--bg-surface); border: 1.5px solid var(--accent-terra);
+      color: var(--accent-terra); cursor: pointer; display: inline-flex; align-items: center; gap: 0.45rem;
     }
-    .btn:disabled { opacity: 0.62; cursor: not-allowed; filter: saturate(0.75); }
-    .btn-sm { padding: 0.42rem 0.85rem; font-size: 0.82rem; }
-    .vault-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 1rem; }
-    .card-title { font-size: 1.15rem; margin-bottom: 0.85rem; }
-    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
-    .field { display: flex; flex-direction: column; gap: 0.3rem; margin-bottom: 0.75rem; font-size: 0.8rem; font-weight: 600; color: var(--ink-secondary); }
+    .btn-outline:hover { background: var(--bg-terra-soft); }
+    .hero-trust { font-size: 0.78rem; color: var(--ink-muted); margin: 0.85rem 0 0; display: inline-flex; align-items: center; gap: 0.35rem; }
+
+    /* 3-Step Strip */
+    .steps-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.85rem; margin-bottom: 1.15rem; }
+    .step-card {
+      background: var(--bg-surface); border: 1px solid var(--border-warm);
+      border-radius: var(--radius-md); padding: 0.9rem 1rem;
+      display: flex; align-items: flex-start; gap: 0.75rem; box-shadow: var(--shadow-card);
+    }
+    .step-icon {
+      width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
+      background: var(--bg-terra-soft); color: var(--accent-terra);
+      display: grid; place-items: center; font-size: 0.95rem;
+    }
+    .step-card strong { display: block; font-size: 0.86rem; color: var(--ink-primary); margin-bottom: 0.15rem; }
+    .step-card p { margin: 0; font-size: 0.78rem; color: var(--ink-muted); line-height: 1.4; }
+
+    /* Dropzone */
+    .vault-grid { display: grid; grid-template-columns: 1.12fr 1fr; gap: 1rem; }
+    .card-title { font-size: 1.18rem; margin-bottom: 0.85rem; }
+    .card-title-lg { font-size: 1.55rem; margin-bottom: 0.25rem; }
+    .dropzone {
+      border: 1.5px dashed var(--border-strong); background: var(--bg-subtle);
+      border-radius: var(--radius-md); padding: 1.15rem 0.95rem; text-align: center;
+      margin-bottom: 0.8rem; transition: all 0.15s ease;
+    }
+    .dropzone.drag-over { border-color: var(--accent-terra); background: var(--bg-terra-soft); }
+    .drop-icon { font-size: 1.35rem; color: var(--ink-muted); margin-bottom: 0.35rem; }
+    .drop-title { margin: 0 0 0.65rem; font-size: 0.86rem; color: var(--ink-secondary); }
+    .browse-link { color: var(--accent-terra); font-weight: 700; text-decoration: underline; cursor: pointer; }
+    .format-pills { display: flex; justify-content: center; gap: 0.35rem; flex-wrap: wrap; }
+    .fmt-pill {
+      background: var(--bg-surface); border: 1px solid var(--border-warm);
+      color: var(--ink-secondary); padding: 0.28rem 0.62rem; border-radius: 7px;
+      font-size: 0.74rem; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 0.3rem; font-family: var(--font-sans);
+    }
+    .fmt-pill.active { background: var(--bg-terra-soft); border-color: var(--accent-terra); color: var(--accent-terra); }
+    .paste-box { resize: vertical; margin-bottom: 0.65rem; }
+    .import-actions { display: flex; gap: 0.6rem; align-items: center; }
+    .label-inline { flex: 1; font-size: 0.83rem; padding: 0.5rem 0.68rem; }
+
+    /* Context Card */
+    .field-row-asym { display: grid; grid-template-columns: 1.8fr 1fr; gap: 0.75rem; }
+    .field { display: flex; flex-direction: column; gap: 0.3rem; margin-bottom: 0.8rem; font-size: 0.8rem; font-weight: 600; color: var(--ink-secondary); }
     input, select, textarea {
       width: 100%; padding: 0.58rem 0.72rem; border: 1px solid var(--border-strong);
       border-radius: var(--radius-sm); font-family: var(--font-sans); font-size: 0.88rem;
@@ -675,36 +794,65 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
       outline: none; border-color: var(--accent-terra);
       box-shadow: 0 0 0 3px rgba(184, 92, 56, 0.14);
     }
-    .paste-box { resize: vertical; margin-bottom: 0.75rem; }
-    .import-actions { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
-    .file-btn { padding: 0.55rem 0.9rem; font-size: 0.82rem; border-radius: var(--radius-sm); cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem; }
     .tier-strip {
-      display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap;
-      margin-top: 0.5rem; padding: 0.55rem 0.7rem; background: var(--bg-subtle);
-      border-radius: var(--radius-sm); font-size: 0.76rem; color: var(--ink-secondary);
+      display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;
+      margin-top: 0.45rem; padding: 0.62rem 0.8rem; background: var(--bg-subtle);
+      border-radius: var(--radius-sm); font-size: 0.78rem; color: var(--ink-secondary); font-weight: 500;
     }
-    .tier-dot { width: 8px; height: 8px; border-radius: 50%; background: #c2b6a8; }
+    .tier-ready { background: var(--bg-sage-soft); color: var(--accent-sage); }
+    .tier-offline { background: var(--bg-ochre-soft); color: #6b470b; }
+    .tier-dot { width: 8px; height: 8px; border-radius: 50%; background: #c2b6a8; flex-shrink: 0; }
     .tier-dot.on { background: var(--accent-sage); }
+
+    /* Bottom Action Bar */
+    .bottom-vault-bar {
+      margin-top: 1.15rem; padding: 0.9rem 1.1rem;
+      background: var(--bg-surface); border: 1px solid var(--border-warm);
+      border-radius: var(--radius-md); box-shadow: var(--shadow-card);
+      display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;
+    }
+    .bar-left { display: flex; flex-direction: column; gap: 0.35rem; }
+    .bar-label { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-muted); }
+    .sample-pills { display: flex; gap: 0.45rem; flex-wrap: wrap; }
+    .sample-pill {
+      background: var(--bg-subtle); border: 1px solid var(--border-warm); color: var(--ink-secondary);
+      padding: 0.32rem 0.68rem; border-radius: 7px; font-size: 0.76rem; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem; font-family: var(--font-sans);
+    }
+    .sample-pill:hover:not(:disabled) { border-color: var(--accent-terra); color: var(--accent-terra); }
+    .btn-analyze { padding: 0.72rem 1.35rem; font-size: 0.92rem; border-radius: 10px; }
+
+    /* Shared Buttons / Banners / Cards */
+    .banner { display: flex; align-items: center; gap: 0.6rem; padding: 0.75rem 1rem; border-radius: var(--radius-sm); margin-bottom: 1rem; font-size: 0.88rem; }
+    .banner-error { background: #f8ecea; color: var(--accent-rust); border: 1px solid #e7b8b3; }
+    .banner-ok { background: var(--bg-sage-soft); color: var(--accent-sage); border: 1px solid #b9d5c8; }
+    .banner-close { margin-left: auto; background: transparent; border: none; cursor: pointer; color: inherit; }
+    .section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.1rem; }
+    .muted { color: var(--ink-secondary); margin: 0; }
+    .small { font-size: 0.82rem; }
+    .btn {
+      padding: 0.58rem 1rem; font-size: 0.86rem; font-family: var(--font-sans);
+      display: inline-flex; align-items: center; gap: 0.42rem; cursor: pointer;
+      border-radius: var(--radius-sm); border: 1px solid transparent; font-weight: 600;
+    }
+    .btn:disabled { opacity: 0.62; cursor: not-allowed; filter: saturate(0.75); }
+    .btn-sm { padding: 0.42rem 0.85rem; font-size: 0.82rem; }
     .mt-1 { margin-top: 1.15rem; }
     .list-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.85rem; }
     .link-btn { background: transparent; border: none; color: var(--ink-secondary); font-weight: 600; font-size: 0.82rem; text-decoration: underline; cursor: pointer; }
-    .evidence-list { display: flex; flex-direction: column; gap: 0.5rem; max-height: 440px; overflow-y: auto; }
-    .ev-row {
-      display: flex; align-items: flex-start; gap: 0.7rem; padding: 0.7rem 0.85rem;
-      border: 1px solid var(--border-warm); border-radius: var(--radius-sm); background: var(--bg-canvas);
-    }
+
+    /* Evidence List */
+    .evidence-list { display: flex; flex-direction: column; gap: 0.5rem; max-height: 420px; overflow-y: auto; }
+    .ev-row { display: flex; align-items: flex-start; gap: 0.7rem; padding: 0.7rem 0.85rem; border: 1px solid var(--border-warm); border-radius: var(--radius-sm); background: var(--bg-canvas); }
     .ev-row.ev-private { background: #fbf1ef; border-color: #e6c6c1; }
     .ev-body { flex: 1; min-width: 0; }
     .ev-meta { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; font-size: 0.76rem; color: var(--ink-muted); margin-bottom: 0.2rem; }
     .ev-text { font-size: 0.88rem; color: var(--ink-primary); }
     .amount { color: var(--accent-terra); font-weight: 700; }
-    .lock-btn {
-      background: var(--bg-surface); border: 1px solid var(--border-warm);
-      width: 32px; height: 32px; border-radius: 8px; cursor: pointer; color: var(--ink-muted);
-    }
+    .lock-btn { background: var(--bg-surface); border: 1px solid var(--border-warm); width: 32px; height: 32px; border-radius: 8px; cursor: pointer; color: var(--ink-muted); flex-shrink: 0; }
     .lock-btn.locked { background: #f8ecea; color: var(--accent-rust); border-color: #e5b7b1; }
-    .empty-state { text-align: center; padding: 2.5rem 1.5rem; }
-    .empty-state i { font-size: 2rem; color: var(--accent-terra); margin-bottom: 0.5rem; }
+
+    /* Review Tab */
     .hero-summary { border-top: 4px solid var(--accent-terra); }
     .summary-top { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
     .kpi-strip { display: flex; gap: 1.25rem; align-items: center; }
@@ -714,10 +862,7 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
     .exec-summary { font-size: 1.02rem; margin: 0.5rem 0; color: var(--ink-primary); }
     .verify-note { font-size: 0.8rem; color: var(--accent-sage); margin: 0; display: flex; align-items: center; gap: 0.4rem; }
     .month-bars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 0.4rem; margin-top: 0.75rem; }
-    .bar-col {
-      background: transparent; border: 1px solid transparent; border-radius: 8px;
-      padding: 0.35rem 0.2rem; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; cursor: pointer;
-    }
+    .bar-col { background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 0.35rem 0.2rem; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; cursor: pointer; }
     .bar-col:hover:not(:disabled) { background: var(--bg-subtle); }
     .bar-col.selected { border-color: var(--accent-terra); background: var(--bg-terra-soft); }
     .bar-col:disabled { cursor: default; opacity: 0.55; }
@@ -739,32 +884,28 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
     .insight-why { font-size: 0.84rem; margin: 0; color: var(--ink-secondary); }
     .insight-foot { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-top: auto; padding-top: 0.5rem; border-top: 1px solid var(--bg-subtle); flex-wrap: wrap; }
     .chip-row { display: flex; gap: 0.35rem; flex-wrap: wrap; }
-    .challenge-toggle {
-      background: transparent; border: 1px solid var(--border-warm); color: var(--ink-secondary);
-      border-radius: 6px; padding: 0.25rem 0.55rem; font-size: 0.76rem; font-weight: 600; cursor: pointer;
-    }
+    .challenge-toggle { background: transparent; border: 1px solid var(--border-warm); color: var(--ink-secondary); border-radius: 6px; padding: 0.25rem 0.55rem; font-size: 0.76rem; font-weight: 600; cursor: pointer; }
     .challenge-toggle:hover { border-color: var(--accent-terra); color: var(--accent-terra); }
     .challenge-box { margin-top: 0.5rem; padding: 0.65rem; background: var(--bg-subtle); border-radius: var(--radius-sm); }
     .challenge-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.45rem; }
+
+    /* Ask & Plan */
     .quick-prompts { display: flex; gap: 0.45rem; flex-wrap: wrap; margin: 0.75rem 0; }
-    .prompt-chip {
-      background: var(--bg-subtle); border: 1px solid var(--border-warm); color: var(--ink-primary);
-      padding: 0.35rem 0.72rem; border-radius: 999px; font-size: 0.8rem; cursor: pointer; font-family: var(--font-sans);
-    }
+    .prompt-chip { background: var(--bg-subtle); border: 1px solid var(--border-warm); color: var(--ink-primary); padding: 0.35rem 0.72rem; border-radius: 999px; font-size: 0.8rem; cursor: pointer; font-family: var(--font-sans); }
     .prompt-chip:hover { border-color: var(--accent-terra); color: var(--accent-terra); }
     .ask-bar { display: flex; gap: 0.6rem; margin-bottom: 1rem; }
     .ask-bar input { flex: 1; }
     .qa-list { display: flex; flex-direction: column; gap: 0.75rem; }
     .qa-card { padding: 0.9rem 1rem; border: 1px solid var(--border-warm); border-radius: var(--radius-sm); background: var(--bg-canvas); }
     .qa-q { font-weight: 700; margin-bottom: 0.35rem; color: var(--ink-primary); }
-    .qa-a { white-space: pre-line; font-size: 0.9rem; color: var(--ink-secondary); }
+    .qa-a { font-size: 0.9rem; color: var(--ink-secondary); }
     .qa-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 0.6rem; flex-wrap: wrap; gap: 0.4rem; }
     .ksa-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.85rem; margin: 1rem 0; }
     .ksa-col { padding: 0.85rem; border-radius: var(--radius-sm); border: 1px solid var(--border-warm); background: var(--bg-canvas); font-size: 0.86rem; }
-    .ksa-col h4 { margin: 0 0 0.45rem; display: flex; align-items: center; gap: 0.35rem; }
-    .ksa-col.keep h4 { color: var(--accent-sage); }
-    .ksa-col.stop h4 { color: var(--accent-rust); }
-    .ksa-col.adjust h4 { color: var(--accent-ochre); }
+    .ksa-col h3 { margin: 0 0 0.45rem; font-size: 0.95rem; display: flex; align-items: center; gap: 0.35rem; font-family: var(--font-sans); }
+    .ksa-col.keep h3 { color: var(--accent-sage); }
+    .ksa-col.stop h3 { color: var(--accent-rust); }
+    .ksa-col.adjust h3 { color: var(--accent-ochre); }
     .ksa-col ul { margin: 0; padding-left: 1.15rem; color: var(--ink-secondary); }
     .roadmap-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.8rem; }
     .roadmap-card { padding: 0.9rem; border: 1px solid var(--border-warm); border-radius: var(--radius-sm); background: var(--bg-surface); }
@@ -773,47 +914,40 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
     .roadmap-card h4 { margin: 0 0 0.3rem; font-size: 0.96rem; }
     .roadmap-card p { margin: 0 0 0.45rem; font-size: 0.84rem; color: var(--ink-secondary); }
     .rm-metric { font-size: 0.78rem; color: var(--accent-sage); font-weight: 600; }
+
+    /* Story */
     .tone-row { display: flex; gap: 0.55rem; align-items: center; flex-wrap: wrap; }
     .tone-select { width: auto; min-width: 155px; }
-    .audit-banner {
-      display: flex; align-items: center; gap: 0.55rem; padding: 0.7rem 0.95rem;
-      border-radius: var(--radius-sm); margin-bottom: 0.9rem; font-size: 0.86rem;
-    }
+    .audit-banner { display: flex; align-items: center; gap: 0.55rem; padding: 0.7rem 0.95rem; border-radius: var(--radius-sm); margin-bottom: 0.9rem; font-size: 0.86rem; }
     .audit-banner.clean { background: var(--bg-sage-soft); color: var(--accent-sage); border: 1px solid #b9d5c8; }
     .audit-banner.warn { background: var(--bg-ochre-soft); color: #6b470b; border: 1px solid #ecd5a7; }
-    .story-paper {
-      background: #fffdf9; border: 1px solid var(--border-warm); border-radius: var(--radius-md);
-      padding: 1.5rem; margin-bottom: 1rem;
-    }
+    .story-paper { background: #fffdf9; border: 1px solid var(--border-warm); border-radius: var(--radius-md); padding: 1.5rem; margin-bottom: 1rem; }
     .story-text { font-family: var(--font-sans); font-size: 0.94rem; line-height: 1.68; margin: 0; color: var(--ink-primary); }
     .story-text :first-child { margin-top: 0; }
     .story-text h3, .story-text h4 { font-family: var(--font-serif); margin: 1rem 0 0.4rem; color: var(--ink-primary); }
     .story-text p { margin: 0.45rem 0; }
     .story-text ul { margin: 0.35rem 0 0.6rem; padding-left: 1.25rem; }
     .story-actions { display: flex; gap: 0.65rem; flex-wrap: wrap; }
-    .overlay {
-      position: fixed; inset: 0; background: rgba(38, 33, 29, 0.42);
-      display: flex; align-items: center; justify-content: center; padding: 1rem; z-index: 900;
-    }
-    .ev-modal {
-      background: var(--bg-surface); border: 1px solid var(--border-warm);
-      border-radius: var(--radius-md); max-width: 520px; width: 100%; padding: 1.25rem;
-      box-shadow: var(--shadow-elevated);
-    }
+
+    /* Evidence Inspector */
+    .overlay { position: fixed; inset: 0; background: rgba(38, 33, 29, 0.42); display: flex; align-items: center; justify-content: center; padding: 1rem; z-index: 900; }
+    .ev-modal { background: var(--bg-surface); border: 1px solid var(--border-warm); border-radius: var(--radius-md); max-width: 520px; width: 100%; padding: 1.25rem; box-shadow: var(--shadow-elevated); }
     .ev-modal-head { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.7rem; font-size: 0.86rem; }
     .ev-modal-content { margin: 0 0 1rem; font-size: 0.94rem; line-height: 1.6; }
     .ev-modal-foot { display: flex; justify-content: space-between; align-items: center; }
 
     @media (max-width: 980px) {
       .topbar-inner { flex-wrap: wrap; }
-      .vault-grid, .ksa-grid { grid-template-columns: 1fr; }
+      .vault-grid, .steps-strip, .ksa-grid { grid-template-columns: 1fr; }
       .month-bars { grid-template-columns: repeat(6, 1fr); }
     }
     @media (max-width: 600px) {
-      .field-row { grid-template-columns: 1fr; }
+      .hero-title { font-size: 1.7rem; }
+      .field-row-asym, .import-actions, .ask-bar { flex-direction: column; grid-template-columns: 1fr; }
       .hide-sm { display: none; }
-      .ask-bar { flex-direction: column; }
       .tab-nav { width: 100%; order: 3; }
+      .bottom-vault-bar { flex-direction: column; align-items: stretch; }
+      .btn-analyze { justify-content: center; }
     }
   `]
 })
@@ -831,6 +965,7 @@ export class AppComponent implements OnInit {
   readonly story = signal<StoryResponse | null>(null);
   readonly askHistory = signal<AskResponse[]>([]);
   readonly isSampleLoaded = signal<boolean>(false);
+  readonly isDragging = signal<boolean>(false);
 
   readonly loadingSample = signal<boolean>(false);
   readonly parsing = signal<boolean>(false);
@@ -859,6 +994,13 @@ export class AppComponent implements OnInit {
   questionInput = '';
   challengeDraft = '';
   storyTone: 'PERSONAL' | 'TEAM' | 'PUBLIC' = 'PERSONAL';
+
+  readonly formatOptions: { label: string; value: SourceType; icon: string }[] = [
+    { label: 'Auto-detect', value: 'MIXED', icon: 'pi-bolt' },
+    { label: 'Journal', value: 'JOURNAL', icon: 'pi-book' },
+    { label: 'Calendar', value: 'CALENDAR', icon: 'pi-calendar' },
+    { label: 'Expense', value: 'EXPENSE_CSV', icon: 'pi-wallet' }
+  ];
 
   readonly quickQuestions = [
     'Which months drained me most, and why?',
@@ -933,6 +1075,41 @@ export class AppComponent implements OnInit {
     this.feedbackVisible.set(true);
   }
 
+  onDragOver(event: DragEvent): void {
+    event.preventDefault();
+    this.isDragging.set(true);
+  }
+
+  onFileDrop(event: DragEvent): void {
+    event.preventDefault();
+    this.isDragging.set(false);
+    const file = event.dataTransfer?.files?.[0];
+    if (file) {
+      this.readUploadedFile(file);
+    }
+  }
+
+  onFileUpload(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    this.readUploadedFile(file);
+    input.value = '';
+  }
+
+  private readUploadedFile(file: File): void {
+    this.sourceName = file.name;
+    const reader = new FileReader();
+    reader.onload = () => {
+      this.rawInput = String(reader.result || '');
+      if (file.name.endsWith('.ics')) this.sourceType = 'CALENDAR';
+      else if (file.name.endsWith('.csv')) this.sourceType = 'EXPENSE_CSV';
+      else this.sourceType = 'MIXED';
+      this.notify(`Loaded "${file.name}" — click "Add to Vault" to index it.`);
+    };
+    reader.readAsText(file);
+  }
+
   async loadSample(): Promise<void> {
     this.globalError.set('');
     this.loadingSample.set(true);
@@ -944,9 +1121,9 @@ export class AppComponent implements OnInit {
       this.userGoals = sample.userGoals;
       this.privateKeywordsInput = sample.privateKeywords.join(', ');
       this.isSampleLoaded.set(true);
-      this.notify('Sample year loaded. Click "Analyze My Year" to see the full workflow.');
+      this.notify('Sample year loaded! Click "Analyze My Year →" below to inspect insights.');
     } catch {
-      this.setError('Could not load sample dataset. Make sure the backend API is running on port 8080.');
+      this.setError('Could not load sample dataset. Make sure the live backend API is connected.');
     } finally {
       this.loadingSample.set(false);
     }
@@ -965,26 +1142,10 @@ export class AppComponent implements OnInit {
       this.rawInput = '';
       this.notify(`Added ${resp.totalEntries} indexed evidence item(s) across ${resp.monthsCovered} month(s).`);
     } catch {
-      this.setError('Failed to parse content. Please verify the backend is running.');
+      this.setError('Failed to parse content. Please verify the backend API is connected.');
     } finally {
       this.parsing.set(false);
     }
-  }
-
-  onFileUpload(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
-    this.sourceName = file.name;
-    const reader = new FileReader();
-    reader.onload = () => {
-      this.rawInput = String(reader.result || '');
-      if (file.name.endsWith('.ics')) this.sourceType = 'CALENDAR';
-      else if (file.name.endsWith('.csv')) this.sourceType = 'EXPENSE_CSV';
-      else this.sourceType = 'MIXED';
-    };
-    reader.readAsText(file);
-    input.value = '';
   }
 
   togglePrivacy(item: EvidenceItem): void {
@@ -1030,7 +1191,7 @@ export class AppComponent implements OnInit {
       this.review.set(resp);
       this.story.set(null);
       this.askHistory.set([]);
-      this.activeTab.set('review');
+      this.switchTab('review');
       this.notify(`Analysis complete using ${resp.tierUsed}.`);
     } catch {
       this.setError('Analysis failed. Please verify the backend API is reachable.');
@@ -1074,7 +1235,7 @@ export class AppComponent implements OnInit {
       this.challengeDraft = '';
       this.notify(resp.acknowledgment);
     } catch {
-      this.globalError.set('Could not reshape insight. Please retry.');
+      this.setError('Could not reshape insight. Please retry.');
     } finally {
       this.challenging.set(false);
     }
@@ -1096,7 +1257,7 @@ export class AppComponent implements OnInit {
       this.askHistory.update(list => [resp, ...list]);
       this.questionInput = '';
     } catch {
-      this.globalError.set('Could not answer your question right now. Please retry.');
+      this.setError('Could not answer your question right now. Please retry.');
     } finally {
       this.asking.set(false);
     }
@@ -1124,7 +1285,7 @@ export class AppComponent implements OnInit {
       }));
       this.story.set(resp);
     } catch {
-      this.globalError.set('Could not generate shareable story. Please retry.');
+      this.setError('Could not generate shareable story. Please retry.');
     } finally {
       this.generatingStory.set(false);
     }
