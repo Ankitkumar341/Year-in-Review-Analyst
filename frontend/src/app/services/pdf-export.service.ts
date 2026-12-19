@@ -1,11 +1,12 @@
 import { Injectable } from '@angular/core';
-import { jsPDF } from 'jspdf';
 import { StoryResponse, YearPlan } from '../models/review.models';
 
 @Injectable({ providedIn: 'root' })
 export class PdfExportService {
 
-  exportStoryPdf(story: StoryResponse, plan: YearPlan): void {
+  async exportStoryPdf(story: StoryResponse, plan: YearPlan): Promise<void> {
+    // Lazy-load jsPDF only when exporting so the initial app bundle stays ultra-fast
+    const { jsPDF } = await import('jspdf');
     const doc = new jsPDF({ unit: 'pt', format: 'a4' });
     const margin = 48;
     const maxWidth = doc.internal.pageSize.getWidth() - margin * 2;

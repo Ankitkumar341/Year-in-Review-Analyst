@@ -35,6 +35,7 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
       <app-auth-screen />
     } @else {
       <div class="app-shell">
+        <a class="skip-link" href="#main-content">Skip to main content</a>
         <header class="topbar">
           <div class="topbar-inner">
             <div class="brand">
@@ -86,7 +87,7 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
           </div>
         </header>
 
-        <main class="container">
+        <main class="container" id="main-content" tabindex="-1">
           @if (globalError()) {
             <div class="banner banner-error" role="alert">
               <i class="pi pi-exclamation-triangle"></i>
@@ -96,7 +97,7 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
           }
 
           @if (toastMessage()) {
-            <div class="banner banner-ok" role="status">
+            <div class="banner banner-ok" role="status" aria-live="polite">
               <i class="pi pi-check-circle"></i>
               <span>{{ toastMessage() }}</span>
             </div>
@@ -1486,11 +1487,11 @@ export class AppComponent implements OnInit {
     document.body.removeChild(ta);
   }
 
-  exportPdf(): void {
+  async exportPdf(): Promise<void> {
     const s = this.story();
     const rev = this.review();
     if (!s || !rev) return;
-    this.pdf.exportStoryPdf(s, rev.yearAheadPlan);
+    await this.pdf.exportStoryPdf(s, rev.yearAheadPlan);
     this.notify('PDF exported successfully.');
   }
 
