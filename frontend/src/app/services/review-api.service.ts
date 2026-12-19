@@ -14,15 +14,6 @@ import {
 } from '../models/review.models';
 import { AuthService } from './auth.service';
 
-export interface SampleDatasetResponse {
-  title: string;
-  scope: string;
-  userGoals: string;
-  privateKeywords: string[];
-  items: EvidenceItem[];
-  isSample: boolean;
-}
-
 @Injectable({ providedIn: 'root' })
 export class ReviewApiService {
   private readonly http = inject(HttpClient);
