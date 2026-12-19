@@ -7,6 +7,7 @@ import { ReviewApiService } from './services/review-api.service';
 import { PdfExportService } from './services/pdf-export.service';
 import { AuthScreenComponent } from './components/auth-screen.component';
 import { FeedbackDialogComponent } from './components/feedback-dialog.component';
+import { VoiceBriefComponent } from './components/voice-brief.component';
 import {
   AskResponse,
   EvidenceItem,
@@ -23,7 +24,7 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, AuthScreenComponent, FeedbackDialogComponent],
+  imports: [CommonModule, FormsModule, AuthScreenComponent, FeedbackDialogComponent, VoiceBriefComponent],
   template: `
     @if (!auth.user()) {
       <app-auth-screen />
@@ -348,6 +349,7 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
                 </div>
                 <p class="exec-summary">{{ review()!.executiveSummary }}</p>
                 <p class="verify-note"><i class="pi pi-shield"></i> {{ review()!.verificationNote }}</p>
+                <app-voice-brief [briefText]="reviewBriefText()" />
               </div>
 
               <!-- Monthly Energy / Drain Timeline -->
@@ -610,6 +612,7 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
                   <div class="story-paper">
                     <div class="story-text" [innerHTML]="formatRichText(story()!.storyMarkdown)"></div>
                   </div>
+                  <app-voice-brief [briefText]="story()!.storyMarkdown" />
 
                   <div class="story-actions">
                     <button type="button" class="btn-secondary btn" (click)="copyStory()">
@@ -1009,6 +1012,14 @@ export class AppComponent implements OnInit {
   ];
 
   readonly privateCount = computed(() => this.evidence().filter(e => e.privateItem).length);
+  readonly reviewBriefText = computed(() => {
+    const rev = this.review();
+    if (!rev) return '';
+    const topPat = rev.patterns[0] ? `Key pattern: ${rev.patterns[0].title}. ${rev.patterns[0].claim}` : '';
+    const topTurn = rev.turningPoints[0] ? `Turning point: ${rev.turningPoints[0].title}. ${rev.turningPoints[0].claim}` : '';
+    const topBlind = rev.blindSpots[0] ? `Blind spot: ${rev.blindSpots[0].title}. ${rev.blindSpots[0].claim}` : '';
+    return [rev.executiveSummary, topPat, topTurn, topBlind].filter(Boolean).join(' ');
+  });
   readonly filteredMonthEvidence = computed(() => {
     const m = this.selectedMonthFilter();
     const rev = this.review();
