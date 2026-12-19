@@ -2,7 +2,13 @@ import { Injectable, signal } from '@angular/core';
 import { AuthUser } from '../models/review.models';
 import { environment } from '../../environments/environment';
 import { initializeApp, getApps, FirebaseApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signOut,
+  onAuthStateChanged
+} from 'firebase/auth';
 
 const STORAGE_KEY = 'yearlens_session_v1';
 
@@ -14,9 +20,46 @@ export class AuthService {
 
   private firebaseApp: FirebaseApp | null = null;
 
+  constructor() {
+    this.initAuthListener();
+  }
+
   get isFirebaseConfigured(): boolean {
     const cfg = environment.firebase;
     return Boolean(cfg.apiKey && cfg.authDomain && cfg.projectId);
+  }
+
+  private ensureFirebaseApp(): FirebaseApp {
+    if (!this.firebaseApp) {
+      this.firebaseApp = getApps().length ? getApps()[0] : initializeApp(environment.firebase);
+    }
+    return this.firebaseApp;
+  }
+
+  private initAuthListener(): void {
+    if (!this.isFirebaseConfigured) return;
+    try {
+      const auth = getAuth(this.ensureFirebaseApp());
+      onAuthStateChanged(auth, async (fbUser) => {
+        if (!fbUser) return;
+        try {
+          const idToken = await fbUser.getIdToken();
+          const refreshed: AuthUser = {
+            accessType: 'Google',
+            uid: fbUser.uid,
+            displayName: fbUser.displayName || 'Google User',
+            email: fbUser.email || '',
+            photoURL: fbUser.photoURL || undefined,
+            idToken
+          };
+          this.setSession(refreshed);
+        } catch {
+          // keep restored session state if token refresh fails transiently
+        }
+      });
+    } catch {
+      // ignore initialization failure in offline/test environments
+    }
   }
 
   async signInWithGoogle(): Promise<void> {
@@ -29,11 +72,9 @@ export class AuthService {
         );
         return;
       }
-      if (!this.firebaseApp) {
-        this.firebaseApp = getApps().length ? getApps()[0] : initializeApp(environment.firebase);
-      }
-      const auth = getAuth(this.firebaseApp);
+      const auth = getAuth(this.ensureFirebaseApp());
       const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
       const result = await signInWithPopup(auth, provider);
       const idToken = await result.user.getIdToken();
       const nextUser: AuthUser = {
@@ -46,8 +87,22 @@ export class AuthService {
       };
       this.setSession(nextUser);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Google Sign-In failed. Please retry or continue as Guest.';
-      this.authError.set(msg);
+      const code = (err as { code?: string })?.code || '';
+      if (code === 'auth/unauthorized-domain') {
+        const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+        this.authError.set(
+          `Domain "${host}" is not authorized in Firebase Console. Add it under Authentication → Settings → Authorized domains, or continue as Guest.`
+        );
+      } else if (code === 'auth/popup-blocked') {
+        this.authError.set('Sign-in popup was blocked by your browser. Allow popups for this site and retry.');
+      } else if (code === 'auth/popup-closed-by-user') {
+        this.authError.set('Sign-in popup was closed before completing login.');
+      } else if (code === 'auth/operation-not-allowed') {
+        this.authError.set('Google Sign-In provider is disabled in Firebase Console. Enable it under Authentication → Sign-in method.');
+      } else {
+        const msg = err instanceof Error ? err.message : 'Google Sign-In failed. Please retry or continue as Guest.';
+        this.authError.set(msg);
+      }
     } finally {
       this.loading.set(false);
     }
