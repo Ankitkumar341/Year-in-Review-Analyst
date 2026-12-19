@@ -7,7 +7,7 @@ import { AuthService } from '../services/auth.service';
   standalone: true,
   imports: [CommonModule],
   template: `
-    <div class="auth-shell">
+    <main class="auth-shell">
       <div class="auth-card fade-in">
         <div class="brand-row">
           <div class="brand-mark"><i class="pi pi-compass"></i></div>
@@ -70,7 +70,7 @@ import { AuthService } from '../services/auth.service';
           Your private entries are stripped on the server before story generation.
         </p>
       </div>
-    </div>
+    </main>
   `,
   styles: [`
     .auth-shell {

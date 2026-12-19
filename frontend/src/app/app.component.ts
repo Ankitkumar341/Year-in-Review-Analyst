@@ -64,9 +64,10 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
               <button type="button" class="hdr-link" (click)="openFeedback('feedback')" title="Send Feedback">
                 <i class="pi pi-envelope"></i> <span class="hide-sm">Feedback</span>
               </button>
-              <button type="button" class="user-pill" (click)="auth.logout()" title="Sign out">
+              <button type="button" class="user-pill" (click)="auth.logout()" title="Sign out" aria-label="Sign out of YearLens">
                 <i class="pi" [class.pi-google]="auth.user()?.accessType === 'Google'" [class.pi-user]="auth.user()?.accessType === 'Guest'"></i>
                 <span class="hide-sm">{{ auth.user()?.displayName }}</span>
+                <span class="signout-label hide-sm">· Sign out</span>
                 <i class="pi pi-sign-out"></i>
               </button>
             </div>
@@ -105,7 +106,7 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
                     <i class="pi" [class.pi-spin]="loadingSample()" [class.pi-spinner]="loadingSample()" [class.pi-sparkles]="!loadingSample()"></i>
                     Load Sample Year
                   </button>
-                  <button type="button" class="btn-primary btn" [disabled]="!evidence().length || analyzing()" (click)="runAnalysis()">
+                  <button type="button" class="btn-primary btn" [disabled]="!evidence().length || analyzing()" (click)="runAnalysis()" [title]="!evidence().length ? 'Add records or load the sample year first' : 'Analyze your year with 3-tier AI'">
                     <i class="pi" [class.pi-spin]="analyzing()" [class.pi-spinner]="analyzing()" [class.pi-bolt]="!analyzing()"></i>
                     {{ analyzing() ? 'Analyzing…' : 'Analyze My Year' }}
                   </button>
@@ -114,7 +115,7 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
 
               <div class="vault-grid">
                 <div class="warm-card">
-                  <h3 class="serif card-title">Add Records</h3>
+                  <h2 class="serif card-title">Add Records</h2>
                   <div class="field-row">
                     <label class="field">
                       <span>Source Format</span>
@@ -145,14 +146,14 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
                       <i class="pi pi-upload"></i> Upload File (.txt, .md, .csv, .ics)
                       <input type="file" accept=".txt,.md,.csv,.ics,.json" (change)="onFileUpload($event)" hidden />
                     </label>
-                    <button type="button" class="btn-primary btn" [disabled]="!rawInput.trim() || parsing()" (click)="parseInput()">
+                    <button type="button" class="btn-primary btn" [disabled]="!rawInput.trim() || parsing()" (click)="parseInput()" [title]="!rawInput.trim() ? 'Paste notes or upload a file first' : 'Parse and add to your Evidence Vault'">
                       <i class="pi pi-plus"></i> {{ parsing() ? 'Parsing…' : 'Add to Vault' }}
                     </button>
                   </div>
                 </div>
 
                 <div class="warm-card">
-                  <h3 class="serif card-title">Review Context &amp; Privacy Guard</h3>
+                  <h2 class="serif card-title">Review Context &amp; Privacy Guard</h2>
                   <div class="field-row">
                     <label class="field">
                       <span>Review Title</span>
@@ -190,9 +191,9 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
                       <span>Deterministic Tier 3: Ready</span>
                     </div>
                   } @else {
-                    <div class="tier-strip">
+                    <div class="tier-strip tier-offline">
                       <span class="tier-dot"></span>
-                      <span>Backend API unreachable on port 8080 — start server or check CORS.</span>
+                      <span>Analysis service is currently connecting. If you just deployed, link your live backend URL.</span>
                     </div>
                   }
                 </div>
@@ -249,8 +250,11 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
               } @else {
                 <div class="empty-state warm-card mt-1">
                   <i class="pi pi-folder-open"></i>
-                  <h3 class="serif">Your Evidence Vault is empty</h3>
+                  <h2 class="serif">Your Evidence Vault is empty</h2>
                   <p class="muted">Paste your notes above, upload a CSV/ICS file, or load the realistic sample year to test the full workflow in seconds.</p>
+                  <button type="button" class="btn-primary btn" style="margin-top:0.9rem" [disabled]="loadingSample()" (click)="loadSample()">
+                    <i class="pi pi-sparkles"></i> Try Sample Year Now
+                  </button>
                 </div>
               }
             </section>
@@ -613,7 +617,10 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
     }
     .brand-name { font-size: 1.15rem; font-weight: 700; line-height: 1.1; }
     .brand-tag { font-size: 0.72rem; color: var(--ink-muted); }
-    .tab-nav { display: flex; gap: 0.25rem; flex-wrap: nowrap; }
+    .tab-nav { display: flex; gap: 0.25rem; flex-wrap: nowrap; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .tab-nav::-webkit-scrollbar { display: none; }
+    .signout-label { color: var(--ink-muted); font-weight: 500; }
+    .tier-offline { background: var(--bg-ochre-soft); color: #6b470b; }
     .tab-nav button {
       border: 1px solid transparent; background: transparent; color: var(--ink-secondary);
       padding: 0.44rem 0.68rem; border-radius: 999px; font-weight: 600; font-size: 0.81rem;
@@ -653,7 +660,7 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
       display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer;
       border-radius: var(--radius-sm); border: 1px solid transparent;
     }
-    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn:disabled { opacity: 0.62; cursor: not-allowed; filter: saturate(0.75); }
     .btn-sm { padding: 0.42rem 0.85rem; font-size: 0.82rem; }
     .vault-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 1rem; }
     .card-title { font-size: 1.15rem; margin-bottom: 0.85rem; }
@@ -806,6 +813,7 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
       .field-row { grid-template-columns: 1fr; }
       .hide-sm { display: none; }
       .ask-bar { flex-direction: column; }
+      .tab-nav { width: 100%; order: 3; }
     }
   `]
 })
