@@ -1,8 +1,8 @@
 export const environment = {
-  production: false,
+  production: true,
   appName: 'YearLens',
   appVersion: '1.0.0',
-  apiBaseUrl: 'http://localhost:8080/api/v1',
+  apiBaseUrl: 'https://year-in-review-analyst-bzi6.onrender.com/api/v1',
   // Public Firebase web configuration (safe for client-side auth)
   firebase: {
     apiKey: 'AIzaSyCom8H145VQVqrIj2PcH-QLiuVAamVF3vY',
