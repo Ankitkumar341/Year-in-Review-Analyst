@@ -118,4 +118,37 @@ class ReviewServiceTest {
         assertFalse(story.storyMarkdown().toLowerCase().contains("divorce"));
         assertTrue(story.storyMarkdown().toLowerCase().contains("dashboard"));
     }
+
+    @Test
+    void privacyAuditFlagsLeakedPrivateKeyword() {
+        EvidenceItem secret = new EvidenceItem(
+                "EV-99", "notes.md", SourceType.JOURNAL, "May", 5, "2026-05-01",
+                "Confidential salary negotiation details", 0, 0, 0, true, List.of());
+        assertFalse(privacyGuard.auditTextClean("Discussed salary today", List.of(secret), List.of("salary")));
+        assertTrue(privacyGuard.auditTextClean("Discussed roadmap today", List.of(secret), List.of("salary")));
+    }
+
+    @Test
+    void askQuestionAdmitsThinOrMissingEvidenceInsteadOfFabricating() {
+        ParseResponse parsed = parserService.parse(
+                "2026-02-10 — Shipped landing page refresh with calm focus.",
+                "notes.md", SourceType.JOURNAL, 1);
+        YearReviewResponse review = orchestrator.analyzeYear("rev_missing",
+                new AnalyzeRequest("2026", "Personal", parsed.items(), List.of(), null));
+
+        AskResponse resp = orchestrator.askQuestion(review, "How much did I spend on crypto?");
+        assertEquals(EvidenceStrength.THIN, resp.evidenceStrength());
+        assertTrue(resp.citedEvidenceIds().isEmpty());
+        assertNotNull(resp.thinEvidenceAdmission());
+    }
+
+    @Test
+    void amountParserIgnoresIsoDateDigits() {
+        String csv = """
+                date,category,amount,note
+                2026-01-25,Learning,120,Books
+                """;
+        ParseResponse resp = parserService.parse(csv, "expenses.csv", SourceType.EXPENSE_CSV, 1);
+        assertEquals(120.0, resp.items().get(0).amount());
+    }
 }

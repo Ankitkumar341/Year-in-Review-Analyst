@@ -176,6 +176,7 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
                           type="button"
                           class="fmt-pill"
                           [class.active]="sourceType === fmt.value"
+                          [attr.aria-pressed]="sourceType === fmt.value"
                           (click)="sourceType = fmt.value">
                           <i class="pi" [class]="fmt.icon"></i> {{ fmt.label }}
                         </button>
@@ -372,13 +373,15 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
                   }
                 </div>
 
-                <div class="month-bars">
+                <div class="month-bars" role="group" aria-label="Monthly Drain Index chart">
                   @for (m of review()!.monthlyMetrics; track m.monthNumber) {
                     <button
                       type="button"
                       class="bar-col"
                       [class.selected]="selectedMonthFilter() === m.monthLabel"
                       [disabled]="m.entryCount === 0"
+                      [attr.aria-pressed]="selectedMonthFilter() === m.monthLabel"
+                      [attr.aria-label]="m.entryCount > 0 ? m.monthLabel + ': drain index ' + Math.round(m.drainIndex) + ' out of 100 across ' + m.entryCount + ' entries' : m.monthLabel + ': no evidence logged'"
                       (click)="selectMonth(m)">
                       <div class="bar-track">
                         @if (m.entryCount > 0) {
