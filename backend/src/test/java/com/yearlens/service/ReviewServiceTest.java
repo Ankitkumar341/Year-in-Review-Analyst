@@ -1,0 +1,121 @@
+package com.yearlens.service;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yearlens.config.AppProperties;
+import com.yearlens.model.ReviewModels.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class ReviewServiceTest {
+
+    private EvidenceParserService parserService;
+    private DeterministicAnalysisEngine engine;
+    private PrivacyGuardService privacyGuard;
+    private GenAiOrchestratorService orchestrator;
+
+    @BeforeEach
+    void setUp() {
+        parserService = new EvidenceParserService();
+        engine = new DeterministicAnalysisEngine();
+        privacyGuard = new PrivacyGuardService();
+        AppProperties props = new AppProperties(); // no API keys -> exercises Tier 3 cleanly
+        orchestrator = new GenAiOrchestratorService(props, new ObjectMapper(), engine, privacyGuard);
+    }
+
+    @Test
+    void parsesJournalCsvAndIcsWithPrivacyHints() {
+        String ics = """
+                BEGIN:VEVENT
+                DTSTART:20260312T090000Z
+                SUMMARY:Back-to-back quarterly review meeting
+                DESCRIPTION:Exhausted after 6 hours of calls
+                END:VEVENT
+                """;
+        ParseResponse icsResp = parserService.parse(ics, "calendar.ics", SourceType.CALENDAR, 1);
+        assertEquals(1, icsResp.totalEntries());
+        assertEquals("Mar", icsResp.items().get(0).month());
+        assertTrue(icsResp.items().get(0).energySignal() < 0);
+
+        String csv = """
+                date,category,amount,note
+                2026-04-10,Medical,350,Therapy session invoice
+                2026-06-15,Travel,700,Rested summer trip
+                """;
+        ParseResponse csvResp = parserService.parse(csv, "expenses.csv", SourceType.EXPENSE_CSV, 2);
+        assertEquals(2, csvResp.totalEntries());
+        assertTrue(csvResp.items().get(0).privateItem(), "Therapy entry should be auto-flagged private");
+        assertEquals(350.0, csvResp.items().get(0).amount());
+    }
+
+    @Test
+    void analyzesYearWithThinEvidenceAdmissionAndMissingMonths() {
+        ParseResponse parsed = parserService.parse(
+                "2026-03-04 — Felt completely burned out and exhausted after overtime incident.",
+                "notes.md", SourceType.JOURNAL, 1);
+        AnalyzeRequest req = new AnalyzeRequest("2026 Review", "Personal", parsed.items(), List.of(), "marathon training");
+
+        YearReviewResponse review = orchestrator.analyzeYear("rev_test", req);
+        assertEquals("Tier 3: Deterministic Engine", review.tierUsed());
+        assertEquals(11, review.missingMonths().size());
+        assertFalse(review.patterns().isEmpty());
+        assertEquals(EvidenceStrength.THIN, review.patterns().get(0).evidenceStrength());
+        assertNotNull(review.patterns().get(0).thinEvidenceNote());
+        assertTrue(review.blindSpots().stream().anyMatch(b -> b.title().contains("Missing Documentation")));
+        assertTrue(review.blindSpots().stream().anyMatch(b -> b.title().contains("Goal-to-Evidence")));
+    }
+
+    @Test
+    void answersDrainingMonthQuestionWithCitations() {
+        String text = """
+                2026-03-02 — Drained from back-to-back meetings and missed deadline.
+                2026-03-14 — Exhausted after late outage incident and rework.
+                2026-06-20 — Energized after vacation break; proud launch win!
+                """;
+        ParseResponse parsed = parserService.parse(text, "year.md", SourceType.JOURNAL, 1);
+        YearReviewResponse review = orchestrator.analyzeYear("rev_q",
+                new AnalyzeRequest("2026", "Personal", parsed.items(), List.of(), null));
+
+        AskResponse ask = orchestrator.askQuestion(review, "Which months drained me most, and why?");
+        assertTrue(ask.answer().contains("Mar"));
+        assertFalse(ask.citedEvidenceIds().isEmpty());
+    }
+
+    @Test
+    void challengeReshapesInsightAndUpdatesPlan() {
+        ParseResponse parsed = parserService.parse(
+                "2026-04-10 — Felt exhausted and overwhelmed all week.",
+                "notes.md", SourceType.JOURNAL, 1);
+        YearReviewResponse review = orchestrator.analyzeYear("rev_c",
+                new AnalyzeRequest("2026", "Personal", parsed.items(), List.of(), null));
+        Insight target = review.patterns().get(0);
+
+        ChallengeResponse resp = orchestrator.reshapeInsight(
+                review, target, "April was stressful only because I was moving apartments, not work burnout.");
+        assertTrue(resp.updatedInsight().reshapedByUser());
+        assertNotNull(resp.updatedInsight().originalClaim());
+        assertTrue(resp.updatedInsight().claim().toLowerCase().contains("moving"));
+        assertNotNull(resp.updatedPlan());
+    }
+
+    @Test
+    void privacyGuardStripsPrivateEntriesAndPassesAudit() {
+        String text = """
+                2026-04-02 — Secret therapy breakthrough about personal debt and divorce.
+                2026-07-10 — Shipped customer dashboard v2 and celebrated team milestone.
+                """;
+        ParseResponse parsed = parserService.parse(text, "notes.md", SourceType.JOURNAL, 1);
+        YearReviewResponse review = orchestrator.analyzeYear("rev_p",
+                new AnalyzeRequest("2026", "Personal", parsed.items(), List.of("divorce", "debt"), null));
+
+        StoryResponse story = orchestrator.generateStory(review, new StoryRequest("rev_p", "PUBLIC", List.of(), List.of()));
+        assertTrue(story.excludedPrivateCount() >= 1);
+        assertTrue(story.privacyAuditPassed());
+        assertFalse(story.storyMarkdown().toLowerCase().contains("therapy"));
+        assertFalse(story.storyMarkdown().toLowerCase().contains("divorce"));
+        assertTrue(story.storyMarkdown().toLowerCase().contains("dashboard"));
+    }
+}

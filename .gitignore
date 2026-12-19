@@ -1,0 +1,27 @@
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+ENV.txt
+*-service-account.json
+firebase-service-account.json
+*.pem
+*.key
+
+# Build Outputs
+backend/target/
+frontend/dist/
+frontend/.angular/
+frontend/node_modules/
+node_modules/
+
+# IDE & OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*

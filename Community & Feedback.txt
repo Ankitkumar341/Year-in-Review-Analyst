@@ -1,0 +1,218 @@
+# MODULE: Community & Feedback
+
+## 1. OBJECTIVE
+
+Implement a production-grade Report an Issue / Send Feedback module in the existing hackathon application.
+
+Visitors should be able to report technical issues, submit feedback, request help, and share suggestions directly from the application.
+
+Use Web3Forms for email-based query submission.
+
+Keep this module independent of the main application features and architecture.
+
+## 2. TECHNOLOGY
+
+- Angular 19
+- PrimeNG 19
+- PrimeIcons
+- Web3Forms API
+- Jasmine for frontend testing
+- Environment-based configuration
+
+## 3. ACCESSIBILITY
+
+The module must be accessible to both:
+
+1. Google authenticated users.
+2. Guest users.
+
+Do not introduce another authentication method.
+
+Allow users to submit queries without creating an account.
+
+## 4. UI/UX DESIGN
+
+Create a professional, responsive interface consistent with the existing application's design system.
+
+Provide access through a clearly visible:
+- Report an Issue
+- Send Feedback
+
+Use a clean modal, drawer, or dedicated page based on the existing UI architecture.
+
+The interface must include:
+
+### Query Category
+
+- Report a Bug
+- Technical Issue
+- Incorrect Information
+- Feature Suggestion
+- General Feedback
+- Request Help
+- Other
+
+### Form Fields
+
+1. Name
+2. Email Address
+3. Query Category
+4. Subject
+5. Detailed Description
+6. Affected Page / Feature (optional)
+
+Automatically prefill available user information for authenticated users.
+
+For guest users, allow manual entry.
+
+### Additional Context
+
+Where available, automatically collect:
+- Current page URL.
+- Application name.
+- Application version.
+- Browser information.
+- Submission timestamp.
+- User access type (Google / Guest).
+
+Do not collect sensitive personal information or authentication tokens.
+
+## 5. FORM VALIDATION
+
+Implement proper client-side validation.
+
+- Name: Required.
+- Email: Required and valid email format.
+- Category: Required.
+- Subject: Required.
+- Description: Required, with minimum and maximum length validation.
+- Affected Page: Optional.
+
+Display clear inline validation messages.
+
+Prevent empty submissions and accidental repeated submissions.
+
+## 6. WEB3FORMS INTEGRATION
+
+Use the official Web3Forms API.
+
+Read the access key from environment configuration.
+
+Environment variable:
+
+WEB3FORMS_ACCESS_KEY=
+
+Do not hardcode the key in source files.
+
+Submit the following information:
+
+- Name.
+- Email.
+- Category.
+- Subject.
+- Description.
+- Application name.
+- Page URL.
+- Browser information.
+- User access type.
+- Submission timestamp.
+
+Use an appropriate email subject format:
+
+[Application Name] - [Query Category] - [Subject]
+
+Configure the destination email through the Web3Forms dashboard.
+
+Do not expose unrelated credentials.
+
+## 7. SUBMISSION STATES
+
+Implement proper UI states:
+
+### Idle
+Show the empty form.
+
+### Submitting
+- Disable the submit button.
+- Show a loading indicator.
+- Prevent duplicate requests.
+
+### Success
+- Display a clear success notification.
+- Show a confirmation message.
+- Reset the form after successful submission.
+
+### Failure
+- Preserve the entered information.
+- Display a meaningful error.
+- Allow the visitor to retry.
+
+Handle network failures, invalid responses, and API errors.
+
+Never show success when the API submission fails.
+
+## 8. USER EXPERIENCE FEATURES
+
+Implement:
+
+- Character counter for description.
+- Clear form action.
+- Cancel / Close action.
+- Responsive form layout.
+- Confirmation before discarding unsent content.
+- Accessible labels and keyboard navigation.
+- Success and failure notifications.
+- Duplicate submission prevention.
+
+Keep the form simple and quick to complete.
+
+## 9. SECURITY & RELIABILITY
+
+- Store configuration in environment files.
+- Add `.env` to `.gitignore`.
+- Never expose Firebase Admin credentials.
+- Never expose Supabase Service Role Key.
+- Never transmit authentication tokens.
+- Validate and sanitize user input.
+- Apply sensible request limits.
+- Prevent accidental repeated submissions.
+
+Remember that browser-side environment variables are not secret. Web3Forms access keys used by Angular are publicly discoverable. Use the appropriate Web3Forms protection and abuse-prevention settings.
+
+Do not claim that frontend-only validation provides complete spam protection.
+
+## 10. TESTING
+
+Use Jasmine to test:
+
+- Required field validation.
+- Invalid email validation.
+- Category selection.
+- Empty description.
+- Character limits.
+- Successful submission.
+- Failed submission.
+- Network failure.
+- Loading state.
+- Duplicate submission prevention.
+- Guest user submission.
+- Google authenticated user submission.
+
+Verify the actual Web3Forms integration with a real test submission when credentials are available.
+
+## 11. COMPLETION CRITERIA
+
+The module is complete only when:
+
+- Both guest and Google users can submit queries.
+- All required validations work.
+- Web3Forms receives the submission.
+- The configured email receives the notification.
+- Success and failure states work correctly.
+- Duplicate requests are prevented.
+- Responsive UI works.
+- Jasmine tests pass.
+
+Do not implement fake email delivery or mock success responses in production.
+
+Keep this module isolated and do not modify unrelated application features.

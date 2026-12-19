@@ -1,0 +1,103 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
+import {
+  AskResponse,
+  ChallengeResponse,
+  EvidenceItem,
+  ParseResponse,
+  SourceType,
+  StoryResponse,
+  TierStatus,
+  YearReviewResponse
+} from '../models/review.models';
+import { AuthService } from './auth.service';
+
+export interface SampleDatasetResponse {
+  title: string;
+  scope: string;
+  userGoals: string;
+  privateKeywords: string[];
+  items: EvidenceItem[];
+  isSample: boolean;
+}
+
+@Injectable({ providedIn: 'root' })
+export class ReviewApiService {
+  private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
+  private readonly baseUrl = environment.apiBaseUrl;
+
+  private headers(): HttpHeaders {
+    const u = this.auth.user();
+    if (u?.accessType === 'Google' && u.idToken) {
+      return new HttpHeaders({
+        Authorization: `Bearer ${u.idToken}`
+      });
+    }
+    return new HttpHeaders({
+      'X-Guest-Mode': 'true',
+      'X-Guest-Id': u?.uid || 'anonymous'
+    });
+  }
+
+  getAiStatus(): Observable<TierStatus> {
+    return this.http.get<TierStatus>(`${this.baseUrl}/ai-status`);
+  }
+
+  loadSampleData(): Observable<SampleDatasetResponse> {
+    return this.http.get<SampleDatasetResponse>(`${this.baseUrl}/sample-data`);
+  }
+
+  parseContent(rawText: string, sourceName: string, sourceType: SourceType, startIndex: number): Observable<ParseResponse> {
+    return this.http.post<ParseResponse>(
+      `${this.baseUrl}/parse?startIndex=${startIndex}`,
+      { rawText, sourceName, sourceType },
+      { headers: this.headers() }
+    );
+  }
+
+  analyze(payload: {
+    title: string;
+    scope: string;
+    evidence: EvidenceItem[];
+    privateKeywords: string[];
+    userGoals: string;
+  }): Observable<YearReviewResponse> {
+    return this.http.post<YearReviewResponse>(
+      `${this.baseUrl}/analyze`,
+      payload,
+      { headers: this.headers() }
+    );
+  }
+
+  ask(reviewId: string, question: string): Observable<AskResponse> {
+    return this.http.post<AskResponse>(
+      `${this.baseUrl}/ask`,
+      { reviewId, question },
+      { headers: this.headers() }
+    );
+  }
+
+  challenge(reviewId: string, insightId: string, challengeText: string): Observable<ChallengeResponse> {
+    return this.http.post<ChallengeResponse>(
+      `${this.baseUrl}/challenge`,
+      { reviewId, insightId, challengeText },
+      { headers: this.headers() }
+    );
+  }
+
+  generateStory(payload: {
+    reviewId: string;
+    tone: 'PERSONAL' | 'TEAM' | 'PUBLIC';
+    extraPrivateIds: string[];
+    extraPrivateKeywords: string[];
+  }): Observable<StoryResponse> {
+    return this.http.post<StoryResponse>(
+      `${this.baseUrl}/story`,
+      payload,
+      { headers: this.headers() }
+    );
+  }
+}
