@@ -46,10 +46,6 @@ export class ReviewApiService {
     return this.http.get<TierStatus>(`${this.baseUrl}/ai-status`);
   }
 
-  loadSampleData(): Observable<SampleDatasetResponse> {
-    return this.http.get<SampleDatasetResponse>(`${this.baseUrl}/sample-data`);
-  }
-
   parseContent(rawText: string, sourceName: string, sourceType: SourceType, startIndex: number): Observable<ParseResponse> {
     return this.http.post<ParseResponse>(
       `${this.baseUrl}/parse?startIndex=${startIndex}`,
@@ -99,5 +95,21 @@ export class ReviewApiService {
       payload,
       { headers: this.headers() }
     );
+  }
+
+  localizeBrief(lang: string, text: string): Observable<{ lang: string; script: string; tierUsed: string }> {
+    return this.http.post<{ lang: string; script: string; tierUsed: string }>(
+      `${this.baseUrl}/brief`,
+      { lang, text },
+      { headers: this.headers() }
+    );
+  }
+
+  synthesizeVoiceBrief(lang: string, text: string): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/tts`, {
+      params: { lang, text },
+      headers: this.headers(),
+      responseType: 'blob'
+    });
   }
 }

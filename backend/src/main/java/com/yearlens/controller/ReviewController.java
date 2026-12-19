@@ -6,6 +6,11 @@ import com.yearlens.model.ReviewModels.*;
 import com.yearlens.service.EvidenceParserService;
 import com.yearlens.service.GenAiOrchestratorService;
 import com.yearlens.service.ReviewStoreService;
+import com.yearlens.service.TtsService;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -22,17 +27,20 @@ public class ReviewController {
     private final EvidenceParserService parserService;
     private final GenAiOrchestratorService orchestratorService;
     private final ReviewStoreService storeService;
+    private final TtsService ttsService;
     private final AppProperties properties;
     private final FirebaseAuthFilter firebaseAuthFilter;
 
     public ReviewController(EvidenceParserService parserService,
                             GenAiOrchestratorService orchestratorService,
                             ReviewStoreService storeService,
+                            TtsService ttsService,
                             AppProperties properties,
                             FirebaseAuthFilter firebaseAuthFilter) {
         this.parserService = parserService;
         this.orchestratorService = orchestratorService;
         this.storeService = storeService;
+        this.ttsService = ttsService;
         this.properties = properties;
         this.firebaseAuthFilter = firebaseAuthFilter;
     }
@@ -59,62 +67,6 @@ public class ReviewController {
                 properties.getSupabase().isConfigured(),
                 firebaseAuthFilter.isFirebaseInitialized(),
                 properties.isAllowGuestMode()
-        );
-    }
-
-    @GetMapping("/sample-data")
-    @Operation(summary = "Load a clearly labeled realistic multi-format sample dataset for quick evaluation")
-    public Map<String, Object> sampleData() {
-        String sampleText = """
-                2026-01-18 — Energized kickoff on the new design system. Deep focus mornings felt calm and clear; shipped v1 tokens ahead of schedule.
-
-                2026-02-12 — Team retro: Sprint 4 went well, strong collaboration and clear priorities. Only 2 recurring status meetings all week.
-
-                2026-03-09 — Back-to-back stakeholder meetings wrecked focus blocks. Felt drained and delayed the API migration by two weeks.
-
-                2026-03-24 — Late-night overtime firefighting production incident. Exhausted and stressed about deadline creep across two launches.
-
-                2026-04-11 — Still overwhelmed from March crunch. Rework piled up and missed a planned break; felt stretched thin and sleepless.
-
-                2026-04-28 — Therapy session helped clarify boundaries around weekend Slack messages. (Sensitive personal reflection)
-
-                2026-05-19 — Turning point: cancelled 4 standing meetings and protected Tue/Thu deep-work mornings. Shipped billing refactor cleanly.
-
-                2026-06-14 — Took a real 6-day vacation break. Returned rested, creative, and excited about mentoring two junior engineers.
-
-                2026-07-08 — Launched customer onboarding revamp — proud milestone, praise from product lead, smooth release with zero rollbacks.
-
-                2026-09-22 — Scope creep crept back during Q3 enterprise push. Frustrated by blocked reviews and extra meeting load.
-
-                2026-10-15 — Quietly exhausted after back-to-back release deadlines; considered changing team priorities before Q4.
-
-                2026-11-11 — Built automated test harness; resolved long-standing CI delays and regained team momentum.
-                """;
-
-        String sampleCsv = """
-                date,category,amount,note
-                2026-01-25,Learning,120,Purchased architecture books and workshops
-                2026-03-29,Takeout & Delivery,420,Heavy late-night stress takeout during outage week
-                2026-04-22,Takeout & Delivery,385,Skipped cooking due to overtime crunch
-                2026-06-18,Travel & Rest,890,Summer recharge trip — best money spent all year
-                2026-10-20,Tools,260,Productivity & automation tooling upgrade
-                2026-11-05,Health,180,Gym membership renewal and running shoes
-                """;
-
-        ParseResponse notes = parserService.parse(sampleText, "2026-journal-and-retros.md", SourceType.MIXED, 1);
-        ParseResponse expenses = parserService.parse(sampleCsv, "2026-expenses.csv", SourceType.EXPENSE_CSV, notes.items().size() + 1);
-
-        List<EvidenceItem> combined = new ArrayList<>();
-        combined.addAll(notes.items());
-        combined.addAll(expenses.items());
-
-        return Map.of(
-                "title", "2026 Personal & Work Reflection (Sample Dataset)",
-                "scope", "Personal",
-                "userGoals", "Protect deep focus, ship high-impact work, maintain consistent fitness and reading habits",
-                "privateKeywords", List.of("therapy", "Slack", "salary"),
-                "items", combined,
-                "isSample", true
         );
     }
 
@@ -191,6 +143,26 @@ public class ReviewController {
         YearReviewResponse review = storeService.findById(request.reviewId())
                 .orElseThrow(() -> new NoSuchElementException("Review not found: " + request.reviewId()));
         return orchestratorService.generateStory(review, request);
+    }
+
+    @PostMapping("/brief")
+    @Operation(summary = "Rewrite the review brief into a natural native-script spoken audio script (12 languages)")
+    public Map<String, String> localizeBrief(@RequestBody Map<String, String> body) {
+        String lang = body.getOrDefault("lang", "en");
+        String text = body.getOrDefault("text", "");
+        return orchestratorService.localizeBrief(lang, text);
+    }
+
+    @GetMapping(value = "/tts", produces = "audio/mpeg")
+    @Operation(summary = "Synthesize natural multilingual MP3 voice brief across 12 languages")
+    public ResponseEntity<byte[]> tts(@RequestParam(defaultValue = "en") String lang,
+                                      @RequestParam String text) {
+        byte[] audio = ttsService.synthesize(lang, text);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType("audio/mpeg"))
+                .cacheControl(CacheControl.noCache())
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"yearlens-brief.mp3\"")
+                .body(audio);
     }
 
     private Optional<Insight> findInsight(YearReviewResponse review, String id) {

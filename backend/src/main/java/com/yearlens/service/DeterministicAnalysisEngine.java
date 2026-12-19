@@ -531,7 +531,7 @@ public class DeterministicAnalysisEngine {
                 "ACT-Q1", "Q1", "ADJUST",
                 "Guardrail High-Drain Windows",
                 topPattern != null
-                        ? "Apply a weekly energy cap informed by: " + shorten(topPattern.claim(), 90)
+                        ? "Apply a weekly energy cap informed by: " + topPattern.claim()
                         : "Establish a weekly capacity limit and no-meeting focus blocks.",
                 "Drain index reduced below 50/100 in peak months",
                 topPattern != null ? topPattern.id() : null,
@@ -542,7 +542,7 @@ public class DeterministicAnalysisEngine {
                 "ACT-Q2", "Q2", "KEEP",
                 "Scale Repeatable Energy Drivers",
                 secondPattern != null
-                        ? "Double down on conditions behind: " + shorten(secondPattern.claim(), 90)
+                        ? "Double down on conditions behind: " + secondPattern.claim()
                         : "Reserve at least 20% of sprint/week capacity for energizing deep work.",
                 "At least 2 energizing highlights logged per month",
                 secondPattern != null ? secondPattern.id() : null,
@@ -553,7 +553,7 @@ public class DeterministicAnalysisEngine {
                 "ACT-Q3", "Q3", "STOP",
                 "Close Your Documentation Blind Spots",
                 firstBlind != null
-                        ? "Address: " + shorten(firstBlind.claim(), 90)
+                        ? "Address: " + firstBlind.claim()
                         : "Run a 15-minute monthly retro so no quarter goes missing.",
                 "100% of months have at least 2 evidence entries",
                 firstBlind != null ? firstBlind.id() : null,
@@ -564,7 +564,7 @@ public class DeterministicAnalysisEngine {
                 "ACT-Q4", "Q4", "ADJUST",
                 "Pre-Empt Your Turning-Point Pattern",
                 firstTurn != null
-                        ? "Run a mid-quarter check around: " + shorten(firstTurn.title(), 70)
+                        ? "Run a mid-quarter check around: " + firstTurn.title()
                         : "Review goals vs. actual calendar allocation before Q4 crunch.",
                 "Year-end review shows zero surprise burnout spikes",
                 firstTurn != null ? firstTurn.id() : null,

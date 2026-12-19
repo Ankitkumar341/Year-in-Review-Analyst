@@ -1,31 +1,31 @@
-import { Component, Input, OnDestroy, signal } from '@angular/core';
+import { Component, Input, OnDestroy, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
+import { ReviewApiService } from '../services/review-api.service';
 
 export interface BriefLanguage {
-  code: string;
+  code: 'en' | 'hi' | 'bn' | 'mr' | 'te' | 'ta' | 'gu' | 'kn' | 'ml' | 'pa' | 'ur' | 'ne';
   label: string;
-  nativeLabel: string;
-  bcp47: string;
+  speechLang: string;
   intro: string;
   outro: string;
 }
 
+// Exact 12 languages from VayuMitra-AI audio-languages.ts
 export const BRIEF_LANGUAGES: BriefLanguage[] = [
-  { code: 'en', label: 'English', nativeLabel: 'English', bcp47: 'en-IN', intro: 'Here is your YearLens reflection brief.', outro: 'End of brief.' },
-  { code: 'hi', label: 'Hindi', nativeLabel: 'हिन्दी', bcp47: 'hi-IN', intro: 'यहाँ आपकी ईयर-इन-रिव्यू रिपोर्ट का संक्षिप्त सारांश है।', outro: 'धन्यवाद, आपका दिन शुभ हो।' },
-  { code: 'hinglish', label: 'Hinglish', nativeLabel: 'Hinglish', bcp47: 'en-IN', intro: 'Namaste! Yeh raha aapke poore saal ka honest YearLens brief.', outro: 'Yeh tha aapka saal ka summary.' },
-  { code: 'bn', label: 'Bengali', nativeLabel: 'বাংলা', bcp47: 'bn-IN', intro: 'এখানে আপনার বছরের পর্যালোচনার সংক্ষিপ্ত বিবরণ রয়েছে।', outro: 'ব্রিফ এখানেই শেষ।' },
-  { code: 'mr', label: 'Marathi', nativeLabel: 'मराठी', bcp47: 'mr-IN', intro: 'तुमच्या वर्षाच्या आढाव्याचा हा थोडक्यात सारांश आहे.', outro: 'धन्यवाद.' },
-  { code: 'ta', label: 'Tamil', nativeLabel: 'தமிழ்', bcp47: 'ta-IN', intro: 'உங்கள் ஆண்டு மதிப்பாய்வின் சுருக்கம் இதோ.', outro: 'நன்றி.' },
-  { code: 'te', label: 'Telugu', nativeLabel: 'తెలుగు', bcp47: 'te-IN', intro: 'మీ సంవత్సర సమీక్ష సంక్షిప్త వివరణ ఇక్కడ ఉంది.', outro: 'ధన్యవాదాలు.' },
-  { code: 'gu', label: 'Gujarati', nativeLabel: 'ગુજરાતી', bcp47: 'gu-IN', intro: 'અહીં તમારા વર્ષના સમીક્ષાનો ટૂંકો સારાંશ છે.', outro: 'આભાર.' },
-  { code: 'kn', label: 'Kannada', nativeLabel: 'ಕನ್ನಡ', bcp47: 'kn-IN', intro: 'ನಿಮ್ಮ ವರ್ಷದ ವಿಮರ್ಶೆಯ ಸಂಕ್ಷಿప్ತ ವಿವರಣೆ ಇಲ್ಲಿದೆ.', outro: 'ಧನ್ಯವಾದಗಳು.' },
-  { code: 'ml', label: 'Malayalam', nativeLabel: 'മലയാളം', bcp47: 'ml-IN', intro: 'നിങ്ങളുടെ വാർഷിക അവലോകനത്തിന്റെ ചുരുക്കം ഇതാ.', outro: 'നന്ദി.' },
-  { code: 'pa', label: 'Punjabi', nativeLabel: 'ਪੰਜਾਬੀ', bcp47: 'pa-IN', intro: 'ਇੱਥੇ ਤੁਹਾਡੇ ਸਾਲ ਦੀ ਸਮੀਖਿਆ ਦਾ ਸੰਖੇਪ ਸਾਰ ਹੈ।', outro: 'ਧੰਨਵਾਦ।' },
-  { code: 'ur', label: 'Urdu', nativeLabel: 'اردو', bcp47: 'ur-PK', intro: 'یہ آپ کے سال کے جائزے کا مختصر خلاصہ ہے۔', outro: 'شکریہ۔' },
-  { code: 'es', label: 'Spanish', nativeLabel: 'Español', bcp47: 'es-ES', intro: 'Aquí tienes el resumen de tu año en YearLens.', outro: 'Fin del resumen.' },
-  { code: 'fr', label: 'French', nativeLabel: 'Français', bcp47: 'fr-FR', intro: 'Voici le résumé de votre année sur YearLens.', outro: 'Fin du résumé.' }
+  { code: 'en', label: 'English', speechLang: 'en-IN', intro: 'Hello, here is your YearLens reflection brief.', outro: 'End of brief.' },
+  { code: 'hi', label: 'हिन्दी (Hindi)', speechLang: 'hi-IN', intro: 'नमस्कार! यह रहा आपका ईयर-लेंस रिफ्लेक्शन ब्रीफ।', outro: 'धन्यवाद!' },
+  { code: 'bn', label: 'বাংলা (Bengali)', speechLang: 'bn-IN', intro: 'নমস্কার! আপনার ইয়ার-লেন্স পর্যালোচনা সংক্ষেপ।', outro: 'ধন্যবাদ!' },
+  { code: 'mr', label: 'मराठी (Marathi)', speechLang: 'mr-IN', intro: 'नमस्कार! हा तुमचा इयर-लेन्स वर्षाचा आढावा आहे.', outro: 'धन्यवाद!' },
+  { code: 'te', label: 'తెలుగు (Telugu)', speechLang: 'te-IN', intro: 'నమస్కారం! ఇది మీ ఇయర్-లెన్స్ సమీక్ష సంక్షిప్తం.', outro: 'ధన్యవాదాలు!' },
+  { code: 'ta', label: 'தமிழ் (Tamil)', speechLang: 'ta-IN', intro: 'வணக்கம்! உங்கள் இயர்-லென்ஸ் சுருக்கம் இதோ.', outro: 'நன்றி!' },
+  { code: 'gu', label: 'ગુજરાતી (Gujarati)', speechLang: 'gu-IN', intro: 'નમસ્કાર! આ તમારો ઈયર-લેન્સ સારાંશ છે.', outro: 'આભાર!' },
+  { code: 'kn', label: 'ಕನ್ನಡ (Kannada)', speechLang: 'kn-IN', intro: 'ನಮಸ್ಕಾರ! ಇದು ನಿಮ್ಮ ಇಯರ್-ಲೆನ್ಸ್ ಸಾರಾಂಶ.', outro: 'ಧನ್ಯವಾದಗಳು!' },
+  { code: 'ml', label: 'മലയാളം (Malayalam)', speechLang: 'ml-IN', intro: 'നമസ്കാരം! ഇതാണ് നിങ്ങളുടെ ഇയർ-ലെൻസ് ചുരുക്കം.', outro: 'നന്ദി!' },
+  { code: 'pa', label: 'ਪੰਜਾਬੀ (Punjabi)', speechLang: 'pa-IN', intro: 'ਸਤ ਸ੍ਰੀ ਅਕਾਲ! ਇਹ ਤੁਹਾਡਾ ਈਅਰ-ਲੈਂਸ ਸਾਰ ਹੈ।', outro: 'ਧੰਨਵਾਦ!' },
+  { code: 'ur', label: 'اردو (Urdu)', speechLang: 'ur-IN', intro: 'آداب! یہ آپ کا ایئر لینس خلاصہ ہے۔', outro: 'شکریہ!' },
+  { code: 'ne', label: 'नेपाली (Nepali)', speechLang: 'ne-NP', intro: 'नमस्कार! यो तपाईंको इयर-लेन्स सारांश हो।', outro: 'धन्यवाद!' }
 ];
 
 @Component({
@@ -36,30 +36,36 @@ export const BRIEF_LANGUAGES: BriefLanguage[] = [
     <div class="vb-bar" role="region" aria-label="Bilingual Voice Brief">
       <div class="vb-left">
         <div class="vb-icon" [class.speaking]="speaking()">
-          <i class="pi" [class.pi-volume-up]="speaking()" [class.pi-microphone]="!speaking()"></i>
+          <i class="pi" [class.pi-volume-up]="speaking()" [class.pi-spin]="loading()" [class.pi-spinner]="loading()" [class.pi-microphone]="!speaking() && !loading()"></i>
         </div>
         <div>
           <strong class="vb-title">Bilingual Voice Brief</strong>
-          <span class="vb-sub">Listen naturally in 14 languages (play, pause, speed control)</span>
+          <span class="vb-sub">Natural neural MP3 voice · 12 languages</span>
         </div>
       </div>
 
       <div class="vb-controls">
         <select [(ngModel)]="selectedCode" (ngModelChange)="stop()" aria-label="Select brief language" class="vb-select">
           @for (lang of languages; track lang.code) {
-            <option [value]="lang.code">{{ lang.label }} ({{ lang.nativeLabel }})</option>
+            <option [value]="lang.code">{{ lang.label }}</option>
           }
         </select>
 
-        <select [(ngModel)]="rate" aria-label="Playback speed" class="vb-rate">
-          <option [ngValue]="0.85">0.85×</option>
+        <select [(ngModel)]="rate" (ngModelChange)="applyRate()" aria-label="Playback speed" class="vb-rate">
+          <option [ngValue]="0.95">0.95×</option>
           <option [ngValue]="1.0">1.0×</option>
           <option [ngValue]="1.15">1.15×</option>
+          <option [ngValue]="1.25">1.25×</option>
+          <option [ngValue]="1.35">1.35×</option>
         </select>
 
-        @if (!speaking()) {
-          <button type="button" class="btn-primary vb-btn" [disabled]="!supported" (click)="play()">
+        @if (!speaking() && !loading()) {
+          <button type="button" class="btn-primary vb-btn" (click)="play()">
             <i class="pi pi-play"></i> Listen
+          </button>
+        } @else if (loading()) {
+          <button type="button" class="btn-secondary vb-btn" disabled>
+            <i class="pi pi-spin pi-spinner"></i> Generating…
           </button>
         } @else {
           <button type="button" class="btn-secondary vb-btn" (click)="togglePause()">
@@ -92,7 +98,7 @@ export const BRIEF_LANGUAGES: BriefLanguage[] = [
       justify-content: space-between;
       gap: 0.75rem;
       padding: 0.85rem 1rem;
-      background: linear-gradient(135deg, #fffdf9, #f7efe4);
+      background: linear-gradient(135deg, var(--bg-surface), var(--bg-subtle));
       border: 1px solid var(--border-warm);
       border-radius: var(--radius-md);
       margin-top: 0.9rem;
@@ -128,7 +134,7 @@ export const BRIEF_LANGUAGES: BriefLanguage[] = [
       flex: 1; height: 5px; background: var(--border-warm); border-radius: 999px; overflow: hidden;
     }
     .vb-progress-fill {
-      height: 100%; background: var(--accent-terra); transition: width 0.25s ease;
+      height: 100%; background: var(--accent-terra); transition: width 0.2s linear;
     }
     .vb-status { font-size: 0.74rem; color: var(--ink-muted); white-space: nowrap; }
   `]
@@ -136,24 +142,23 @@ export const BRIEF_LANGUAGES: BriefLanguage[] = [
 export class VoiceBriefComponent implements OnDestroy {
   @Input() briefText = '';
 
-  readonly languages = BRIEF_LANGUAGES;
-  selectedCode = 'en';
-  rate = 1.0;
+  private readonly api = inject(ReviewApiService);
 
+  readonly languages = BRIEF_LANGUAGES;
+  selectedCode: BriefLanguage['code'] = 'en';
+  rate = 1.15;
+
+  readonly loading = signal(false);
   readonly speaking = signal(false);
   readonly paused = signal(false);
   readonly progressPct = signal(0);
   readonly statusNote = signal('');
 
-  readonly supported = typeof window !== 'undefined' && 'speechSynthesis' in window;
-  private queue: string[] = [];
-  private totalChunks = 0;
+  private audio: HTMLAudioElement | null = null;
+  private objectUrl: string | null = null;
+  private stoppedByUser = false;
 
-  play(): void {
-    if (!this.supported) {
-      this.statusNote.set('Voice playback is not supported in this browser.');
-      return;
-    }
+  async play(): Promise<void> {
     const cleanText = this.stripMarkdown(this.briefText);
     if (!cleanText) {
       this.statusNote.set('Generate a review or story first to hear the brief.');
@@ -161,35 +166,103 @@ export class VoiceBriefComponent implements OnDestroy {
     }
 
     this.stop();
+    this.stoppedByUser = false;
     const lang = this.languages.find(l => l.code === this.selectedCode) || this.languages[0];
-    const fullScript = `${lang.intro} ${cleanText} ${lang.outro}`;
-    this.queue = this.chunkText(fullScript);
-    this.totalChunks = this.queue.length;
-    this.speaking.set(true);
-    this.paused.set(false);
-    this.progressPct.set(0);
-    this.statusNote.set(`Speaking in ${lang.label}…`);
-    this.speakNext(lang);
+
+    this.loading.set(true);
+    let spokenText = cleanText;
+
+    try {
+      // Translate & rewrite into natural native spoken script when non-English is selected
+      if (lang.code !== 'en') {
+        this.statusNote.set(`Adapting natural ${lang.label} script…`);
+        const localized = await firstValueFrom(this.api.localizeBrief(lang.code, cleanText));
+        if (localized?.script) {
+          spokenText = localized.script;
+        }
+      }
+      const spoken = spokenText.slice(0, 760);
+      this.statusNote.set(`Generating natural ${lang.label} audio…`);
+
+      const blob = await firstValueFrom(this.api.synthesizeVoiceBrief(lang.code, spoken));
+      this.objectUrl = URL.createObjectURL(blob);
+      const audio = new Audio(this.objectUrl);
+      audio.playbackRate = this.rate;
+
+      audio.ontimeupdate = () => {
+        if (audio.duration > 0) {
+          this.progressPct.set(Math.min(100, Math.round((audio.currentTime / audio.duration) * 100)));
+        }
+      };
+      audio.onended = () => {
+        this.cleanupAudio();
+        this.speaking.set(false);
+        this.paused.set(false);
+        this.progressPct.set(100);
+        this.statusNote.set(`Finished brief (${lang.label}).`);
+      };
+      audio.onerror = () => {
+        if (this.stoppedByUser) return;
+        this.cleanupAudio();
+        this.fallbackBrowserSpeech(lang, spokenText);
+      };
+
+      if (this.stoppedByUser) {
+        this.cleanupAudio();
+        this.loading.set(false);
+        return;
+      }
+
+      this.audio = audio;
+      this.loading.set(false);
+      this.speaking.set(true);
+      this.paused.set(false);
+      this.statusNote.set(`Playing natural ${lang.label} brief (${this.rate}×)…`);
+      await audio.play();
+    } catch {
+      this.loading.set(false);
+      if (this.stoppedByUser) return;
+      this.fallbackBrowserSpeech(lang, spokenText);
+    }
+  }
+
+  applyRate(): void {
+    if (this.audio) {
+      this.audio.playbackRate = this.rate;
+    }
   }
 
   togglePause(): void {
-    if (!this.supported || !this.speaking()) return;
-    if (this.paused()) {
-      window.speechSynthesis.resume();
-      this.paused.set(false);
-      this.statusNote.set('Resumed.');
-    } else {
-      window.speechSynthesis.pause();
-      this.paused.set(true);
-      this.statusNote.set('Paused.');
+    if (this.audio) {
+      if (this.paused()) {
+        this.audio.play();
+        this.paused.set(false);
+        this.statusNote.set('Playing…');
+      } else {
+        this.audio.pause();
+        this.paused.set(true);
+        this.statusNote.set('Paused.');
+      }
+      return;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      if (this.paused()) {
+        window.speechSynthesis.resume();
+        this.paused.set(false);
+      } else {
+        window.speechSynthesis.pause();
+        this.paused.set(true);
+      }
     }
   }
 
   stop(): void {
-    if (this.supported) {
+    this.stoppedByUser = true;
+    this.cleanupAudio();
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
-    this.queue = [];
+    this.loading.set(false);
     this.speaking.set(false);
     this.paused.set(false);
     this.progressPct.set(0);
@@ -200,71 +273,40 @@ export class VoiceBriefComponent implements OnDestroy {
     this.stop();
   }
 
-  private speakNext(lang: BriefLanguage): void {
-    if (!this.queue.length) {
+  private fallbackBrowserSpeech(lang: BriefLanguage, text: string): void {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      this.speaking.set(false);
+      this.statusNote.set('Audio brief unavailable right now.');
+      return;
+    }
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = lang.speechLang;
+    utter.rate = this.rate;
+    utter.onend = () => {
       this.speaking.set(false);
       this.paused.set(false);
       this.progressPct.set(100);
       this.statusNote.set(`Finished brief (${lang.label}).`);
-      return;
-    }
-
-    const chunk = this.queue.shift()!;
-    const utter = new SpeechSynthesisUtterance(chunk);
-    utter.lang = lang.bcp47;
-    utter.rate = this.rate;
-    utter.pitch = 1.0;
-
-    const voice = this.pickNaturalVoice(lang.bcp47);
-    if (voice) {
-      utter.voice = voice;
-    }
-
-    utter.onend = () => {
-      if (!this.speaking()) return;
-      const done = this.totalChunks - this.queue.length;
-      this.progressPct.set(Math.round((done / Math.max(1, this.totalChunks)) * 100));
-      this.speakNext(lang);
     };
-    utter.onerror = () => {
-      this.speaking.set(false);
-      this.paused.set(false);
-      this.statusNote.set('Voice playback interrupted.');
-    };
-
+    this.speaking.set(true);
+    this.statusNote.set(`Playing fallback voice (${lang.label})…`);
     window.speechSynthesis.speak(utter);
   }
 
-  private pickNaturalVoice(bcp47: string): SpeechSynthesisVoice | null {
-    const voices = window.speechSynthesis.getVoices();
-    if (!voices.length) return null;
-    const base = bcp47.split('-')[0].toLowerCase();
-    // Prefer natural/neural/Google/Microsoft voices matching exact locale, then base language
-    return (
-      voices.find(v => v.lang.toLowerCase() === bcp47.toLowerCase() && /natural|neural|google|microsoft/i.test(v.name)) ||
-      voices.find(v => v.lang.toLowerCase() === bcp47.toLowerCase()) ||
-      voices.find(v => v.lang.toLowerCase().startsWith(base) && /natural|neural|google|microsoft/i.test(v.name)) ||
-      voices.find(v => v.lang.toLowerCase().startsWith(base)) ||
-      null
-    );
-  }
-
-  private chunkText(text: string): string[] {
-    const sentences = text.match(/[^.!?।]+[.!?।]*/g) || [text];
-    const chunks: string[] = [];
-    let current = '';
-    for (const s of sentences) {
-      const trimmed = s.trim();
-      if (!trimmed) continue;
-      if ((current + ' ' + trimmed).length > 180 && current) {
-        chunks.push(current.trim());
-        current = trimmed;
-      } else {
-        current = current ? `${current} ${trimmed}` : trimmed;
-      }
+  private cleanupAudio(): void {
+    if (this.audio) {
+      this.audio.onended = null;
+      this.audio.onerror = null;
+      this.audio.ontimeupdate = null;
+      this.audio.pause();
+      this.audio.removeAttribute('src');
+      this.audio.load();
+      this.audio = null;
     }
-    if (current.trim()) chunks.push(current.trim());
-    return chunks;
+    if (this.objectUrl) {
+      URL.revokeObjectURL(this.objectUrl);
+      this.objectUrl = null;
+    }
   }
 
   private stripMarkdown(raw: string): string {

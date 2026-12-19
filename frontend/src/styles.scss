@@ -5,6 +5,10 @@
   --bg-ochre-soft: #fdf4e3;
   --bg-sage-soft: #ebf3ef;
   --bg-terra-soft: #f9ebe5;
+  --bg-topbar: rgba(250, 247, 242, 0.90);
+  --grid-line: rgba(38, 33, 29, 0.045);
+  --glow-a: rgba(184, 92, 56, 0.11);
+  --glow-b: rgba(56, 102, 82, 0.10);
 
   --border-warm: #e5dacb;
   --border-strong: #d4c4ae;
@@ -29,6 +33,36 @@
   --font-serif: 'Fraunces', Georgia, 'Times New Roman', serif;
 }
 
+/* Crisp Dark Mode with ngxui-inspired obsidian grid & aurora glow */
+html.dark {
+  --bg-canvas: #0b0d10;
+  --bg-surface: #14181e;
+  --bg-subtle: #1c222b;
+  --bg-ochre-soft: #2a2112;
+  --bg-sage-soft: #13251e;
+  --bg-terra-soft: #2b1a14;
+  --bg-topbar: rgba(11, 13, 16, 0.88);
+  --grid-line: rgba(255, 255, 255, 0.045);
+  --glow-a: rgba(217, 119, 87, 0.18);
+  --glow-b: rgba(74, 168, 132, 0.14);
+
+  --border-warm: #272e3a;
+  --border-strong: #374151;
+
+  --ink-primary: #f3f0eb;
+  --ink-secondary: #c4bdb3;
+  --ink-muted: #938b80;
+
+  --accent-terra: #d97757;
+  --accent-terra-hover: #c56647;
+  --accent-sage: #58b892;
+  --accent-ochre: #e0a64b;
+  --accent-rust: #ef6f66;
+
+  --shadow-card: 0 4px 18px rgba(0, 0, 0, 0.32);
+  --shadow-elevated: 0 18px 44px rgba(0, 0, 0, 0.55);
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -41,6 +75,29 @@ html, body {
   font-family: var(--font-sans);
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* ngxui-inspired subtle animated ambient grid background */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(ellipse 60% 45% at 15% 10%, var(--glow-a), transparent 65%),
+    radial-gradient(ellipse 55% 45% at 85% 90%, var(--glow-b), transparent 65%),
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 42px 42px, 42px 42px;
+  mask-image: radial-gradient(circle at 50% 40%, rgba(0,0,0,0.92), rgba(0,0,0,0.35));
+}
+
+app-root {
+  position: relative;
+  z-index: 1;
+  display: block;
 }
 
 h1, h2, h3, .serif {
@@ -106,18 +163,18 @@ h1, h2, h3, .serif {
 .badge-thin {
   background: var(--bg-ochre-soft);
   color: var(--accent-ochre);
-  border: 1px solid #ecd5a7;
+  border: 1px solid rgba(224, 166, 75, 0.38);
 }
 
 .badge-private {
-  background: #f8ecea;
+  background: var(--bg-terra-soft);
   color: var(--accent-rust);
 }
 
 .badge-reshaped {
   background: var(--bg-terra-soft);
   color: var(--accent-terra);
-  border: 1px solid #e7c2b3;
+  border: 1px solid rgba(217, 119, 87, 0.35);
 }
 
 .evidence-chip {
@@ -149,7 +206,7 @@ h1, h2, h3, .serif {
   border-left: 3px solid var(--accent-ochre);
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   font-size: 0.84rem;
-  color: #6b470b;
+  color: var(--accent-ochre);
 }
 
 .fade-in {

@@ -8,6 +8,10 @@ import { PdfExportService } from './services/pdf-export.service';
 import { AuthScreenComponent } from './components/auth-screen.component';
 import { FeedbackDialogComponent } from './components/feedback-dialog.component';
 import { VoiceBriefComponent } from './components/voice-brief.component';
+import { FuzzyTextComponent } from './components/fuzzy-text.component';
+import { FluidCursorComponent } from './components/fluid-cursor.component';
+import { ThemeService } from './services/theme.service';
+import { I18nService } from './services/i18n.service';
 import {
   AskResponse,
   EvidenceItem,
@@ -24,8 +28,9 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, AuthScreenComponent, FeedbackDialogComponent, VoiceBriefComponent],
+  imports: [CommonModule, FormsModule, AuthScreenComponent, FeedbackDialogComponent, VoiceBriefComponent, FuzzyTextComponent, FluidCursorComponent],
   template: `
+    <app-fluid-cursor />
     @if (!auth.user()) {
       <app-auth-screen />
     } @else {
@@ -36,38 +41,44 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
               <div class="brand-mark"><i class="pi pi-compass"></i></div>
               <div>
                 <div class="brand-name serif">YearLens</div>
-                <div class="brand-tag">Honest Year-in-Review Analyst</div>
+                <div class="brand-tag">{{ i18n.t('brandTag') }}</div>
               </div>
             </div>
 
             <nav class="tab-nav" aria-label="Workspace sections">
               <button type="button" [class.active]="activeTab() === 'vault'" (click)="switchTab('vault')">
                 <i class="pi" [class.pi-check]="evidence().length && activeTab() === 'vault'" [class.pi-inbox]="!evidence().length || activeTab() !== 'vault'"></i>
-                <span>1. Evidence</span>
+                <span>{{ i18n.t('tabEvidence') }}</span>
                 @if (evidence().length) {
                   <span class="nav-count">{{ evidence().length }}</span>
                 }
               </button>
               <button type="button" [class.active]="activeTab() === 'review'" [disabled]="!review()" (click)="switchTab('review')">
-                <span>2. Review</span>
+                <span>{{ i18n.t('tabReview') }}</span>
               </button>
               <button type="button" [class.active]="activeTab() === 'ask'" [disabled]="!review()" (click)="switchTab('ask')">
-                <span>3. Ask &amp; Plan</span>
+                <span>{{ i18n.t('tabAsk') }}</span>
               </button>
               <button type="button" [class.active]="activeTab() === 'story'" [disabled]="!review()" (click)="openStoryTab()">
-                <span>4. Story</span>
+                <span>{{ i18n.t('tabStory') }}</span>
               </button>
             </nav>
 
             <div class="header-actions">
+              <button type="button" class="hdr-link" (click)="i18n.toggle()" title="Switch UI language" aria-label="Switch UI language">
+                <i class="pi pi-globe"></i> <span class="hide-sm">{{ i18n.lang() === 'en' ? 'हिं' : 'EN' }}</span>
+              </button>
+              <button type="button" class="hdr-link" (click)="theme.toggle()" title="Toggle dark/light mode" aria-label="Toggle dark or light mode">
+                <i class="pi" [class.pi-moon]="theme.mode() === 'light'" [class.pi-sun]="theme.mode() === 'dark'"></i>
+              </button>
               <button type="button" class="hdr-link" (click)="openFeedback('issue')" title="Report an Issue or Send Feedback" aria-label="Report an Issue or Send Feedback">
-                <i class="pi pi-flag"></i> <span class="hide-sm">Feedback</span>
+                <i class="pi pi-flag"></i> <span class="hide-sm">{{ i18n.t('feedback') }}</span>
               </button>
               <button type="button" class="user-pill" (click)="auth.logout()" title="Sign out" aria-label="Sign out of YearLens">
                 <i class="pi" [class.pi-google]="auth.user()?.accessType === 'Google'" [class.pi-user]="auth.user()?.accessType === 'Guest'"></i>
                 <div class="user-meta hide-sm">
                   <span class="user-name">{{ auth.user()?.displayName }}</span>
-                  <span class="user-sub">Sign out</span>
+                  <span class="user-sub">{{ i18n.t('signOut') }}</span>
                 </div>
                 <i class="pi pi-sign-out"></i>
               </button>
@@ -94,24 +105,23 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
           <!-- TAB 1: EVIDENCE VAULT -->
           @if (activeTab() === 'vault') {
             <section class="fade-in">
-              <!-- Editorial Hero -->
+              <!-- Editorial Hero (Zero mock data — real user inputs only) -->
               <div class="vault-hero">
-                <h1 class="serif hero-title">Your honest 2026 Year in Review —<br />no fluff, just evidence.</h1>
-                <p class="hero-sub">
-                  Drop in your journal notes, calendar (<code>.ics</code>), or expense CSVs.<br />
-                  We find your real patterns, goal gaps, and generate a privacy-safe story.
-                </p>
+                <h1 class="serif hero-title">
+                  {{ i18n.t('heroTitle') }} —<br />
+                  <app-fuzzy-text [text]="i18n.t('heroHighlight')" [accent]="true" />
+                </h1>
+                <p class="hero-sub">{{ i18n.t('heroSub') }}</p>
                 <div class="hero-ctas">
-                  <button type="button" class="btn-primary btn btn-hero" [disabled]="loadingSample()" (click)="loadSample()">
-                    <i class="pi" [class.pi-spin]="loadingSample()" [class.pi-spinner]="loadingSample()" [class.pi-sparkles]="!loadingSample()"></i>
-                    {{ loadingSample() ? 'Loading Sample…' : 'Try Sample Year (Instant Demo)' }}
-                  </button>
-                  <label class="btn-outline btn btn-hero" tabindex="0">
-                    <i class="pi pi-upload"></i> Upload My Data
+                  <label class="btn-primary btn btn-hero" tabindex="0">
+                    <i class="pi pi-upload"></i> {{ i18n.t('uploadData') }}
                     <input type="file" accept=".txt,.md,.csv,.ics,.json" (change)="onFileUpload($event)" hidden />
                   </label>
+                  <button type="button" class="btn-outline btn btn-hero" (click)="scrollToPaste()">
+                    <i class="pi pi-pencil"></i> {{ i18n.t('pasteData') }}
+                  </button>
                 </div>
-                <p class="hero-trust"><i class="pi pi-shield"></i> Private items stripped server-side before story generation. No data sold.</p>
+                <p class="hero-trust"><i class="pi pi-shield"></i> {{ i18n.t('trustLine') }}</p>
               </div>
 
               <!-- 3-Step Horizontal Overview -->
@@ -119,22 +129,22 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
                 <div class="step-card">
                   <div class="step-icon"><i class="pi pi-file"></i></div>
                   <div>
-                    <strong>1. Drop Files (100% Private)</strong>
-                    <p>Journal notes, calendar exports, or CSV activity logs.</p>
+                    <strong>{{ i18n.t('step1Title') }}</strong>
+                    <p>{{ i18n.t('step1Desc') }}</p>
                   </div>
                 </div>
                 <div class="step-card">
                   <div class="step-icon"><i class="pi pi-chart-line"></i></div>
                   <div>
-                    <strong>2. Spot Real Patterns</strong>
-                    <p>Evidence-backed patterns, goal-to-habit gaps, and turning points.</p>
+                    <strong>{{ i18n.t('step2Title') }}</strong>
+                    <p>{{ i18n.t('step2Desc') }}</p>
                   </div>
                 </div>
                 <div class="step-card">
                   <div class="step-icon"><i class="pi pi-book"></i></div>
                   <div>
-                    <strong>3. Get Shareable Story</strong>
-                    <p>A privacy-safe review to share or export as a polished PDF.</p>
+                    <strong>{{ i18n.t('step3Title') }}</strong>
+                    <p>{{ i18n.t('step3Desc') }}</p>
                   </div>
                 </div>
               </div>
@@ -142,7 +152,7 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
               <!-- Main Dual Cards -->
               <div class="vault-grid">
                 <div class="warm-card add-card">
-                  <h2 class="serif card-title">Add Records</h2>
+                  <h2 class="serif card-title">{{ i18n.t('addRecords') }}</h2>
 
                   <div
                     class="dropzone"
@@ -186,20 +196,20 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
                       [disabled]="!rawInput.trim() || parsing()"
                       (click)="parseInput()"
                       [title]="!rawInput.trim() ? 'Paste notes or upload a file first' : 'Parse and add to your Evidence Vault'">
-                      <i class="pi pi-plus"></i> {{ parsing() ? 'Parsing…' : 'Add to Vault' }}
+                      <i class="pi pi-plus"></i> {{ parsing() ? 'Parsing…' : i18n.t('addToVault') }}
                     </button>
                   </div>
                 </div>
 
                 <div class="warm-card context-card">
-                  <h2 class="serif card-title">Review Context &amp; Privacy Guard</h2>
+                  <h2 class="serif card-title">{{ i18n.t('contextTitle') }}</h2>
                   <div class="field-row-asym">
                     <label class="field">
-                      <span>Review Title</span>
+                      <span>{{ i18n.t('reviewTitleLbl') }}</span>
                       <input type="text" [(ngModel)]="reviewTitle" placeholder="2026 Year in Review" />
                     </label>
                     <label class="field">
-                      <span>Scope</span>
+                      <span>{{ i18n.t('scopeLbl') }}</span>
                       <select [(ngModel)]="reviewScope">
                         <option value="Personal">Personal</option>
                         <option value="Team">Team</option>
@@ -207,11 +217,11 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
                     </label>
                   </div>
                   <label class="field">
-                    <span>Stated Goals</span>
+                    <span>{{ i18n.t('goalsLbl') }}</span>
                     <input type="text" [(ngModel)]="userGoals" placeholder="e.g., Protect deep focus, run consistently, read 12 books" />
                   </label>
                   <label class="field">
-                    <span>Private Keywords</span>
+                    <span>{{ i18n.t('keywordsLbl') }}</span>
                     <input type="text" [(ngModel)]="privateKeywordsInput" placeholder="e.g., therapy, salary, medical, client-name" />
                   </label>
 
@@ -248,9 +258,6 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
                         Indexed Evidence ({{ evidence().length }} items · {{ privateCount() }} private)
                       </h2>
                       <p class="muted small">
-                        @if (isSampleLoaded()) {
-                          <span class="badge badge-moderate">Sample Dataset</span>
-                        }
                         Click the lock icon on any row to exclude it from your shareable story.
                       </p>
                     </div>
@@ -291,16 +298,14 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
                 </div>
               }
 
-              <!-- Bottom Evidence Action Bar -->
+              <!-- Bottom Evidence Action Bar (No mock buttons in production) -->
               <div class="bottom-vault-bar">
                 <div class="bar-left">
-                  <span class="bar-label">Evidence Vault</span>
+                  <span class="bar-label">{{ i18n.t('vaultBarLabel') }}</span>
                   <div class="sample-pills">
-                    <button type="button" class="sample-pill" [disabled]="loadingSample()" (click)="loadSample()">
-                      <i class="pi pi-code"></i> Sample: 2026 Dev Journal &amp; Expenses
-                    </button>
+                    <span class="muted small">{{ evidence().length ? evidence().length + ' real record(s) indexed (' + privateCount() + ' private)' : i18n.t('vaultHint') }}</span>
                     <button type="button" class="sample-pill" (click)="openFeedback('issue')">
-                      <i class="pi pi-flag"></i> Report Issue
+                      <i class="pi pi-flag"></i> {{ i18n.t('reportIssue') }}
                     </button>
                   </div>
                 </div>
@@ -309,11 +314,11 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
                   class="btn-primary btn btn-analyze"
                   [disabled]="!evidence().length || analyzing()"
                   (click)="runAnalysis()"
-                  [title]="!evidence().length ? 'Add records or load the sample year first' : 'Analyze your year with 3-tier AI'">
+                  [title]="!evidence().length ? 'Upload or paste your records first' : 'Analyze your year with 3-tier AI'">
                   @if (analyzing()) {
-                    <i class="pi pi-spin pi-spinner"></i> Analyzing…
+                    <i class="pi pi-spin pi-spinner"></i> {{ i18n.t('analyzingBtn') }}
                   } @else {
-                    Analyze My Year <i class="pi pi-arrow-right"></i>
+                    {{ i18n.t('analyzeBtn') }} <i class="pi pi-arrow-right"></i>
                   }
                 </button>
               </div>
@@ -628,6 +633,88 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
           }
         </main>
 
+        <!-- Creator Footer (Warm-Earth Light / Dark Theme) -->
+        <footer class="yl-footer">
+          <div class="yl-footer-inner">
+            <div class="yl-footer-grid">
+              <div class="yl-creator-col">
+                <div class="yl-creator-row">
+                  <div class="yl-avatar" aria-hidden="true">AK</div>
+                  <div>
+                    <strong>Ankit Kumar</strong>
+                    <span>Creator &amp; Developer · YearLens</span>
+                  </div>
+                </div>
+                <p class="yl-creator-bio">
+                  Honest, evidence-grounded year-in-review reflection assistant with 3-tier AI, hard server-side privacy filtering, and 12-language natural voice briefs.
+                </p>
+              </div>
+
+              <div class="yl-footer-col">
+                <h4>Explore YearLens</h4>
+                <ul class="yl-footer-links">
+                  <li><button type="button" (click)="switchTab('vault')">Evidence Vault</button></li>
+                  <li><button type="button" [disabled]="!review()" (click)="switchTab('review')">Honest Review</button></li>
+                  <li><button type="button" [disabled]="!review()" (click)="switchTab('ask')">Ask &amp; Year-Ahead Plan</button></li>
+                  <li><button type="button" [disabled]="!review()" (click)="openStoryTab()">Privacy-Safe Story</button></li>
+                  <li><button type="button" (click)="openFeedback('feedback')">Report Issue / Feedback</button></li>
+                </ul>
+              </div>
+
+              <div class="yl-footer-col">
+                <h4>Connect with me</h4>
+                <ul class="yl-social-list">
+                  <li>
+                    <a href="https://www.linkedin.com/in/ankitkumar341/" target="_blank" rel="noopener noreferrer">
+                      <span class="yl-soc-box">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+                          <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77Z"/>
+                        </svg>
+                      </span>
+                      <span>LinkedIn</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://www.instagram.com/ankit_korba" target="_blank" rel="noopener noreferrer">
+                      <span class="yl-soc-box">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+                          <path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2m-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6m9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3Z"/>
+                        </svg>
+                      </span>
+                      <span>Instagram</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://github.com/Ankitkumar341" target="_blank" rel="noopener noreferrer">
+                      <span class="yl-soc-box">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+                          <path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5c.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34c-.46-1.16-1.11-1.47-1.11-1.47c-.91-.62.07-.6.07-.6c1 .07 1.53 1.03 1.53 1.03c.87 1.52 2.34 1.07 2.91.83c.09-.65.35-1.09.63-1.34c-2.22-.25-4.55-1.11-4.55-4.92c0-1.11.38-2 1.03-2.71c-.1-.25-.45-1.29.1-2.64c0 0 .84-.27 2.75 1.02c.79-.22 1.65-.33 2.5-.33c.85 0 1.71.11 2.5.33c1.91-1.29 2.75-1.02 2.75-1.02c.55 1.35.2 2.39.1 2.64c.65.71 1.03 1.6 1.03 2.71c0 3.82-2.34 4.66-4.57 4.91c.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2Z"/>
+                        </svg>
+                      </span>
+                      <span>GitHub</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://x.com" target="_blank" rel="noopener noreferrer" aria-label="Twitter / X">
+                      <span class="yl-soc-box">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+                          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                        </svg>
+                      </span>
+                      <span>Twitter / X</span>
+                    </a>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="yl-footer-bottom">
+              <span>&copy; 2026 YearLens · Built by Ankit Kumar</span>
+              <span>No fluff, just evidence · Reflect honestly. Plan realistically.</span>
+            </div>
+          </div>
+        </footer>
+
         <!-- Evidence Inspector Modal -->
         @if (inspectedEvidence()) {
           <div class="overlay" (click)="inspectedEvidence.set(null)">
@@ -664,14 +751,10 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
       min-height: 100vh;
       display: flex;
       flex-direction: column;
-      background:
-        radial-gradient(circle at 8% 4%, rgba(184, 92, 56, 0.055), transparent 36%),
-        radial-gradient(circle at 92% 96%, rgba(56, 102, 82, 0.05), transparent 40%),
-        var(--bg-canvas);
     }
     .topbar {
       position: sticky; top: 0; z-index: 50;
-      background: rgba(250, 247, 242, 0.94);
+      background: var(--bg-topbar);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border-warm);
     }
@@ -828,7 +911,18 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
     /* Shared Buttons / Banners / Cards */
     .banner { display: flex; align-items: center; gap: 0.6rem; padding: 0.75rem 1rem; border-radius: var(--radius-sm); margin-bottom: 1rem; font-size: 0.88rem; }
     .banner-error { background: #f8ecea; color: var(--accent-rust); border: 1px solid #e7b8b3; }
-    .banner-ok { background: var(--bg-sage-soft); color: var(--accent-sage); border: 1px solid #b9d5c8; }
+    .banner-ok {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1200;
+      box-shadow: var(--shadow-elevated);
+      background: var(--bg-sage-soft);
+      color: var(--accent-sage);
+      border: 1px solid var(--accent-sage);
+      margin-bottom: 0;
+    }
     .banner-close { margin-left: auto; background: transparent; border: none; cursor: pointer; color: inherit; }
     .section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.1rem; }
     .muted { color: var(--ink-secondary); margin: 0; }
@@ -847,7 +941,7 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
     /* Evidence List */
     .evidence-list { display: flex; flex-direction: column; gap: 0.5rem; max-height: 420px; overflow-y: auto; }
     .ev-row { display: flex; align-items: flex-start; gap: 0.7rem; padding: 0.7rem 0.85rem; border: 1px solid var(--border-warm); border-radius: var(--radius-sm); background: var(--bg-canvas); }
-    .ev-row.ev-private { background: #fbf1ef; border-color: #e6c6c1; }
+    .ev-row.ev-private { background: var(--bg-terra-soft); border-color: rgba(217, 119, 87, 0.45); }
     .ev-body { flex: 1; min-width: 0; }
     .ev-meta { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; font-size: 0.76rem; color: var(--ink-muted); margin-bottom: 0.2rem; }
     .ev-text { font-size: 0.88rem; color: var(--ink-primary); }
@@ -924,7 +1018,7 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
     .audit-banner { display: flex; align-items: center; gap: 0.55rem; padding: 0.7rem 0.95rem; border-radius: var(--radius-sm); margin-bottom: 0.9rem; font-size: 0.86rem; }
     .audit-banner.clean { background: var(--bg-sage-soft); color: var(--accent-sage); border: 1px solid #b9d5c8; }
     .audit-banner.warn { background: var(--bg-ochre-soft); color: #6b470b; border: 1px solid #ecd5a7; }
-    .story-paper { background: #fffdf9; border: 1px solid var(--border-warm); border-radius: var(--radius-md); padding: 1.5rem; margin-bottom: 1rem; }
+    .story-paper { background: var(--bg-surface); border: 1px solid var(--border-warm); border-radius: var(--radius-md); padding: 1.5rem; margin-bottom: 1rem; }
     .story-text { font-family: var(--font-sans); font-size: 0.94rem; line-height: 1.68; margin: 0; color: var(--ink-primary); }
     .story-text :first-child { margin-top: 0; }
     .story-text h3, .story-text h4 { font-family: var(--font-serif); margin: 1rem 0 0.4rem; color: var(--ink-primary); }
@@ -939,9 +1033,78 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
     .ev-modal-content { margin: 0 0 1rem; font-size: 0.94rem; line-height: 1.6; }
     .ev-modal-foot { display: flex; justify-content: space-between; align-items: center; }
 
+    /* Footer */
+    .yl-footer {
+      margin-top: auto;
+      border-top: 1px solid var(--border-warm);
+      background: var(--bg-surface);
+    }
+    .yl-footer-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 1.25rem;
+    }
+    .yl-footer-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr;
+      gap: 2rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border-warm);
+    }
+    .yl-creator-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.65rem;
+    }
+    .yl-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent-terra), var(--accent-sage));
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-family: var(--font-serif);
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+    .yl-creator-row strong { display: block; font-size: 0.98rem; color: var(--ink-primary); }
+    .yl-creator-row span { display: block; font-size: 0.78rem; color: var(--ink-muted); }
+    .yl-creator-bio { margin: 0; font-size: 0.84rem; color: var(--ink-secondary); max-width: 360px; line-height: 1.55; }
+    .yl-footer-col h4 { margin: 0 0 0.75rem; font-size: 0.86rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-primary); }
+    .yl-footer-links, .yl-social-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.45rem; }
+    .yl-footer-links button {
+      background: transparent; border: none; padding: 0; font-family: var(--font-sans);
+      font-size: 0.85rem; color: var(--ink-secondary); cursor: pointer; text-align: left;
+    }
+    .yl-footer-links button:hover:not(:disabled) { color: var(--accent-terra); }
+    .yl-footer-links button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .yl-social-list a {
+      display: inline-flex; align-items: center; gap: 0.55rem; text-decoration: none;
+      color: var(--ink-secondary); font-size: 0.85rem; font-weight: 500;
+    }
+    .yl-social-list a:hover { color: var(--accent-terra); }
+    .yl-soc-box {
+      width: 28px; height: 28px; border-radius: 7px;
+      background: var(--bg-subtle); border: 1px solid var(--border-warm);
+      color: var(--accent-terra); display: grid; place-items: center;
+    }
+    .yl-footer-bottom {
+      padding-top: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+    }
+
     @media (max-width: 980px) {
       .topbar-inner { flex-wrap: wrap; }
-      .vault-grid, .steps-strip, .ksa-grid { grid-template-columns: 1fr; }
+      .vault-grid, .steps-strip, .ksa-grid, .yl-footer-grid { grid-template-columns: 1fr; }
       .month-bars { grid-template-columns: repeat(6, 1fr); }
     }
     @media (max-width: 600px) {
@@ -956,6 +1119,8 @@ type WorkspaceTab = 'vault' | 'review' | 'ask' | 'story';
 })
 export class AppComponent implements OnInit {
   readonly auth = inject(AuthService);
+  readonly theme = inject(ThemeService);
+  readonly i18n = inject(I18nService);
   private readonly api = inject(ReviewApiService);
   private readonly pdf = inject(PdfExportService);
   readonly Math = Math;
@@ -967,10 +1132,8 @@ export class AppComponent implements OnInit {
   readonly review = signal<YearReviewResponse | null>(null);
   readonly story = signal<StoryResponse | null>(null);
   readonly askHistory = signal<AskResponse[]>([]);
-  readonly isSampleLoaded = signal<boolean>(false);
   readonly isDragging = signal<boolean>(false);
 
-  readonly loadingSample = signal<boolean>(false);
   readonly parsing = signal<boolean>(false);
   readonly analyzing = signal<boolean>(false);
   readonly asking = signal<boolean>(false);
@@ -1046,6 +1209,14 @@ export class AppComponent implements OnInit {
     }
   }
 
+  scrollToPaste(): void {
+    if (typeof document !== 'undefined') {
+      const el = document.querySelector('.paste-box') as HTMLTextAreaElement | null;
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el?.focus();
+    }
+  }
+
   formatRichText(raw: string): string {
     if (!raw) return '';
     const esc = raw
@@ -1063,7 +1234,13 @@ export class AppComponent implements OnInit {
         if (inList) { out.push('</ul>'); inList = false; }
         continue;
       }
-      if (t.startsWith('## ')) {
+      if (t.startsWith('#### ')) {
+        if (inList) { out.push('</ul>'); inList = false; }
+        out.push(`<h4>${inline(t.slice(5))}</h4>`);
+      } else if (t.startsWith('### ')) {
+        if (inList) { out.push('</ul>'); inList = false; }
+        out.push(`<h4>${inline(t.slice(4))}</h4>`);
+      } else if (t.startsWith('## ')) {
         if (inList) { out.push('</ul>'); inList = false; }
         out.push(`<h4>${inline(t.slice(3))}</h4>`);
       } else if (t.startsWith('# ')) {
@@ -1121,25 +1298,6 @@ export class AppComponent implements OnInit {
     reader.readAsText(file);
   }
 
-  async loadSample(): Promise<void> {
-    this.globalError.set('');
-    this.loadingSample.set(true);
-    try {
-      const sample = await firstValueFrom(this.api.loadSampleData());
-      this.evidence.set(sample.items);
-      this.reviewTitle = sample.title;
-      this.reviewScope = sample.scope;
-      this.userGoals = sample.userGoals;
-      this.privateKeywordsInput = sample.privateKeywords.join(', ');
-      this.isSampleLoaded.set(true);
-      this.notify('Sample year loaded! Click "Analyze My Year →" below to inspect insights.');
-    } catch {
-      this.setError('Could not load sample dataset. Make sure the live backend API is connected.');
-    } finally {
-      this.loadingSample.set(false);
-    }
-  }
-
   async parseInput(): Promise<void> {
     if (!this.rawInput.trim()) return;
     this.globalError.set('');
@@ -1182,7 +1340,6 @@ export class AppComponent implements OnInit {
     this.review.set(null);
     this.story.set(null);
     this.askHistory.set([]);
-    this.isSampleLoaded.set(false);
     this.selectedMonthFilter.set(null);
   }
 
@@ -1305,8 +1462,28 @@ export class AppComponent implements OnInit {
   copyStory(): void {
     const s = this.story();
     if (!s) return;
-    navigator.clipboard?.writeText(s.storyMarkdown);
-    this.notify('Shareable story copied to clipboard.');
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(s.storyMarkdown)
+        .then(() => this.notify('Shareable story copied to clipboard.'))
+        .catch(() => {
+          this.fallbackCopy(s.storyMarkdown);
+          this.notify('Shareable story copied to clipboard.');
+        });
+    } else {
+      this.fallbackCopy(s.storyMarkdown);
+      this.notify('Shareable story copied to clipboard.');
+    }
+  }
+
+  private fallbackCopy(text: string): void {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
   }
 
   exportPdf(): void {

@@ -1,38 +1,49 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../services/auth.service';
+import { ThemeService } from '../services/theme.service';
+import { I18nService } from '../services/i18n.service';
+import { FuzzyTextComponent } from './fuzzy-text.component';
 
 @Component({
   selector: 'app-auth-screen',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FuzzyTextComponent],
   template: `
     <main class="auth-shell">
+      <div class="auth-top-controls">
+        <button type="button" class="pill-toggle" (click)="i18n.toggle()" [attr.aria-label]="'Switch language'">
+          <i class="pi pi-globe"></i> {{ i18n.lang() === 'en' ? 'हिन्दी' : 'English' }}
+        </button>
+        <button type="button" class="pill-toggle" (click)="theme.toggle()" [attr.aria-label]="'Toggle dark or light theme'">
+          <i class="pi" [class.pi-moon]="theme.mode() === 'light'" [class.pi-sun]="theme.mode() === 'dark'"></i>
+          {{ theme.mode() === 'light' ? 'Dark' : 'Light' }}
+        </button>
+      </div>
+
       <div class="auth-card fade-in">
         <div class="brand-row">
           <div class="brand-mark"><i class="pi pi-compass"></i></div>
           <span class="brand-name serif">YearLens</span>
         </div>
 
-        <h1 class="serif">Turn a messy year into an honest, evidence-backed reflection.</h1>
-        <p class="subtitle">
-          Bring journal notes, calendar exports, expense CSVs, or team retros.
-          Every insight cites real evidence, admits when data is thin, lets you challenge
-          conclusions, and keeps private entries out of your shareable story.
-        </p>
+        <h1 class="serif">
+          <app-fuzzy-text [text]="i18n.t('authTitle')" [accent]="true" />
+        </h1>
+        <p class="subtitle">{{ i18n.t('authSub') }}</p>
 
         <div class="pillar-grid">
           <div class="pillar">
             <i class="pi pi-verified"></i>
-            <span>Zero-hallucination evidence links</span>
+            <span>{{ i18n.t('authPillar1') }}</span>
           </div>
           <div class="pillar">
             <i class="pi pi-comments"></i>
-            <span>Challenge &amp; reshape conclusions</span>
+            <span>{{ i18n.t('authPillar2') }}</span>
           </div>
           <div class="pillar">
             <i class="pi pi-shield"></i>
-            <span>Hard privacy-stripped story export</span>
+            <span>{{ i18n.t('authPillar3') }}</span>
           </div>
         </div>
 
@@ -43,7 +54,7 @@ import { AuthService } from '../services/auth.service';
             [disabled]="auth.loading()"
             (click)="auth.signInWithGoogle()">
             <i class="pi pi-google"></i>
-            <span>{{ auth.loading() ? 'Connecting…' : 'Continue with Google' }}</span>
+            <span>{{ auth.loading() ? 'Connecting…' : i18n.t('continueGoogle') }}</span>
           </button>
 
           <div class="divider"><span>or</span></div>
@@ -53,7 +64,7 @@ import { AuthService } from '../services/auth.service';
             class="guest-btn"
             (click)="auth.continueAsGuest()">
             <i class="pi pi-user"></i>
-            <span>Continue as Guest</span>
+            <span>{{ i18n.t('continueGuest') }}</span>
           </button>
         </div>
 
@@ -66,8 +77,7 @@ import { AuthService } from '../services/auth.service';
 
         <p class="privacy-note">
           <i class="pi pi-lock"></i>
-          Guest mode runs seamlessly without storing personal credentials.
-          Your private entries are stripped on the server before story generation.
+          {{ i18n.t('authPrivacy') }}
         </p>
       </div>
     </main>
@@ -79,13 +89,37 @@ import { AuthService } from '../services/auth.service';
       align-items: center;
       justify-content: center;
       padding: 1.5rem;
-      background:
-        radial-gradient(circle at 12% 18%, rgba(184, 92, 56, 0.08), transparent 42%),
-        radial-gradient(circle at 88% 82%, rgba(56, 102, 82, 0.08), transparent 44%),
-        var(--bg-canvas);
+      position: relative;
+    }
+    .auth-top-controls {
+      position: fixed;
+      top: 1rem;
+      right: 1.25rem;
+      display: flex;
+      gap: 0.45rem;
+      z-index: 20;
+    }
+    .pill-toggle {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-warm);
+      color: var(--ink-primary);
+      padding: 0.42rem 0.78rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      box-shadow: var(--shadow-card);
+    }
+    .pill-toggle:hover {
+      background: var(--bg-subtle);
+      border-color: var(--border-strong);
     }
     .auth-card {
-      max-width: 540px;
+      max-width: 560px;
       width: 100%;
       background: var(--bg-surface);
       border: 1px solid var(--border-warm);
@@ -102,7 +136,7 @@ import { AuthService } from '../services/auth.service';
     .brand-mark {
       width: 38px;
       height: 38px;
-      border-radius: 10px;
+      border-radius: 50%;
       background: var(--accent-terra);
       color: #fff;
       display: grid;
@@ -116,7 +150,7 @@ import { AuthService } from '../services/auth.service';
     }
     h1 {
       font-size: 1.85rem;
-      line-height: 1.2;
+      line-height: 1.22;
       margin-bottom: 0.75rem;
       color: var(--ink-primary);
     }
@@ -206,9 +240,9 @@ import { AuthService } from '../services/auth.service';
       margin-top: 1rem;
       padding: 0.65rem 0.85rem;
       background: var(--bg-ochre-soft);
-      border: 1px solid #ecd5a7;
+      border: 1px solid rgba(224, 166, 75, 0.4);
       border-radius: var(--radius-sm);
-      color: #6b470b;
+      color: var(--accent-ochre);
       font-size: 0.84rem;
       display: flex;
       gap: 0.5rem;
@@ -230,4 +264,6 @@ import { AuthService } from '../services/auth.service';
 })
 export class AuthScreenComponent {
   readonly auth = inject(AuthService);
+  readonly theme = inject(ThemeService);
+  readonly i18n = inject(I18nService);
 }

@@ -58,6 +58,7 @@ public class GenAiOrchestratorService {
                   "blindSpots": [{"title":"","claim":"","whyItMatters":"","evidenceIds":[],"thinEvidenceNote":""}]
                 }
                 Rules:
+                - Write strictly in second person ("you" / "your"), NEVER third person ("the user").
                 - Every insight MUST reference real evidenceIds from the list below. Never invent IDs.
                 - If evidence is thin (0-1 items), plainly admit it in thinEvidenceNote.
                 - Scope: %s | User goals: %s | Missing months: %s
@@ -265,6 +266,78 @@ public class GenAiOrchestratorService {
         }
 
         return baseline;
+    }
+
+    private static final Map<String, String> LANGUAGE_NAMES = Map.ofEntries(
+            Map.entry("en", "English"),
+            Map.entry("hi", "Hindi (Devanagari script, warm natural conversational tone)"),
+            Map.entry("bn", "Bengali (Bengali script, natural spoken tone)"),
+            Map.entry("mr", "Marathi (Devanagari script, natural spoken tone)"),
+            Map.entry("te", "Telugu (Telugu script, natural spoken tone)"),
+            Map.entry("ta", "Tamil (Tamil script, natural spoken tone)"),
+            Map.entry("gu", "Gujarati (Gujarati script, natural spoken tone)"),
+            Map.entry("kn", "Kannada (Kannada script, natural spoken tone)"),
+            Map.entry("ml", "Malayalam (Malayalam script, natural spoken tone)"),
+            Map.entry("pa", "Punjabi (Gurmukhi script, natural spoken tone)"),
+            Map.entry("ur", "Urdu (Urdu script, natural spoken tone)"),
+            Map.entry("ne", "Nepali (Devanagari script, natural spoken tone)")
+    );
+
+    @org.springframework.cache.annotation.Cacheable(cacheNames = "brief-cache", key = "#lang.toLowerCase() + ':' + #text.hashCode()")
+    public Map<String, String> localizeBrief(String lang, String text) {
+        String code = (lang == null || lang.isBlank()) ? "en" : lang.trim().toLowerCase();
+        String targetLang = LANGUAGE_NAMES.getOrDefault(code, "English");
+        String cleanSource = text == null ? "" : text.trim();
+        if (cleanSource.length() > 900) {
+            cleanSource = cleanSource.substring(0, 900);
+        }
+
+        if ("en".equals(code) || cleanSource.isEmpty()) {
+            return Map.of("lang", "en", "script", cleanSource, "tierUsed", "Direct");
+        }
+
+        String prompt = """
+                Rewrite this Year-in-Review reflection into a warm, natural, spoken audio brief in %s.
+                Rules:
+                - Write strictly in the target language's native script (no English sentences mixed in).
+                - Keep it concise: 3 to 4 crisp spoken sentences, maximum 580 characters.
+                - Use natural punctuation for smooth breathing pauses.
+                - No markdown, no bullet points, no brackets, no emojis.
+                - Return ONLY the spoken script text, nothing else.
+
+                Source summary:
+                %s
+                """.formatted(targetLang, cleanSource);
+
+        if (properties.getAi().hasGemini()) {
+            try {
+                String out = callGemini(prompt);
+                if (out != null && out.trim().length() > 15) {
+                    return Map.of("lang", code, "script", cleanSpoken(out), "tierUsed", "Tier 1: Gemini");
+                }
+            } catch (Exception ex) {
+                log.warn("Tier 1 Gemini brief localization failed: {}", ex.getMessage());
+            }
+        }
+        if (properties.getAi().hasGroq()) {
+            try {
+                String out = callGroq(prompt);
+                if (out != null && out.trim().length() > 15) {
+                    return Map.of("lang", code, "script", cleanSpoken(out), "tierUsed", "Tier 2: Groq");
+                }
+            } catch (Exception ex) {
+                log.warn("Tier 2 Groq brief localization failed: {}", ex.getMessage());
+            }
+        }
+        return Map.of("lang", code, "script", cleanSource, "tierUsed", "Fallback");
+    }
+
+    private String cleanSpoken(String raw) {
+        String s = raw.replaceAll("[#*`_]+", " ")
+                .replaceAll("\\[EV-\\d+\\]", "")
+                .replaceAll("\\s+", " ")
+                .trim();
+        return s.length() > 750 ? s.substring(0, 750) : s;
     }
 
     private String tryCallLlm(String prompt) {
