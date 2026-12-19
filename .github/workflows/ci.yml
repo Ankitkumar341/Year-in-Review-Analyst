@@ -6,7 +6,28 @@ on:
   pull_request:
     branches: [ main, master ]
 
+permissions:
+  contents: read
+
 jobs:
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Secret exposure scan (tracked files)
+        run: |
+          if git grep -nE "gsk_[A-Za-z0-9]{20,}|-----BEGIN (RSA |EC |)PRIVATE KEY-----|SUPABASE_SECRET_KEY=[A-Za-z0-9._-]{16,}|GEMINI_API_KEY=[A-Za-z0-9._-]{16,}|GROQ_API_KEY=[A-Za-z0-9._-]{16,}" -- . ':!.github/workflows/ci.yml'; then
+            echo "::error::Potential secret detected in tracked files!"
+            exit 1
+          fi
+          echo "Secret scan passed: zero leaked secrets detected."
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Frontend dependency vulnerability audit (critical)
+        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=critical
+
   backend:
     runs-on: ubuntu-latest
     defaults:
@@ -19,10 +40,8 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - name: Compile and run backend unit & integration tests
-        run: mvn -B test
-      - name: Verify production package
-        run: mvn -B -DskipTests package
+      - name: Compile, test, and package verified artifact
+        run: mvn -B verify
 
   frontend:
     runs-on: ubuntu-latest

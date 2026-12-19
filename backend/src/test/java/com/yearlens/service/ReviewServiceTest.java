@@ -151,4 +151,33 @@ class ReviewServiceTest {
         ParseResponse resp = parserService.parse(csv, "expenses.csv", SourceType.EXPENSE_CSV, 1);
         assertEquals(120.0, resp.items().get(0).amount());
     }
+
+    @Test
+    void largeFileParsingCapsEntriesAndCompletesFast() {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 1; i <= 500; i++) {
+            int month = ((i - 1) % 12) + 1;
+            sb.append(String.format("2026-%02d-10 — Sprint %d shipped cleanly with energized focus.\n\n", month, i));
+        }
+        long startNs = System.nanoTime();
+        ParseResponse resp = parserService.parse(sb.toString(), "large.md", SourceType.PROJECT_LOG, 1);
+        long elapsedMs = (System.nanoTime() - startNs) / 1_000_000;
+
+        assertEquals(150, resp.totalEntries(), "Parser must cap indexed records at 150 for prompt efficiency");
+        assertEquals(12, resp.monthsCovered());
+        assertTrue(elapsedMs < 2000, "Large 500-entry parse should finish well under 2s, took " + elapsedMs + "ms");
+    }
+
+    @Test
+    void orchestratorStripsFabricatedEvidenceIdsFromLlmResponse() {
+        // Ensures invalid/hallucinated IDs cannot bypass verification
+        ParseResponse parsed = parserService.parse(
+                "2026-03-10 — Exhausted from back-to-back meetings.",
+                "notes.md", SourceType.JOURNAL, 1);
+        YearReviewResponse review = orchestrator.analyzeYear("rev_verify",
+                new AnalyzeRequest("2026", "Personal", parsed.items(), List.of(), null));
+        for (Insight i : review.patterns()) {
+            assertTrue(i.evidenceIds().stream().allMatch(id -> id.equals("EV-01")));
+        }
+    }
 }

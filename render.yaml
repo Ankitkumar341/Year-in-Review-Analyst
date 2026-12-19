@@ -41,7 +41,7 @@ services:
   - type: web
     name: yearlens-frontend
     runtime: static
-    buildCommand: cd frontend && npm ci && npm run build
+    buildCommand: cd frontend && npm ci --legacy-peer-deps && npm run build
     staticPublishPath: frontend/dist/yearlens-frontend/browser
     routes:
       - type: rewrite

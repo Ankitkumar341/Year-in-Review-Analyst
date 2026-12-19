@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { Component, HostListener, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
@@ -1193,6 +1193,15 @@ export class AppComponent implements OnInit {
     if (!m || !rev) return [];
     return rev.evidence.filter(e => e.month === m);
   });
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.inspectedEvidence()) {
+      this.inspectedEvidence.set(null);
+    } else if (this.challengingId()) {
+      this.challengingId.set(null);
+    }
+  }
 
   ngOnInit(): void {
     this.api.getAiStatus().subscribe({

@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, inject } from '@angular/core';
+import { Component, EventEmitter, HostListener, Input, OnChanges, Output, SimpleChanges, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -391,6 +391,13 @@ export class FeedbackDialogComponent implements OnChanges {
 
   resetForAnother(): void {
     this.clearForm();
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.visible) {
+      this.attemptClose();
+    }
   }
 
   attemptClose(): void {

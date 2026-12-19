@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, shareReplay } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
   AskResponse,
@@ -19,6 +19,7 @@ export class ReviewApiService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
   private readonly baseUrl = environment.apiBaseUrl;
+  private aiStatus$?: Observable<TierStatus>;
 
   private headers(): HttpHeaders {
     const u = this.auth.user();
@@ -34,7 +35,13 @@ export class ReviewApiService {
   }
 
   getAiStatus(): Observable<TierStatus> {
-    return this.http.get<TierStatus>(`${this.baseUrl}/ai-status`);
+    // Share a single in-flight/resolved status call across subscribers to avoid duplicate requests
+    if (!this.aiStatus$) {
+      this.aiStatus$ = this.http.get<TierStatus>(`${this.baseUrl}/ai-status`).pipe(
+        shareReplay({ bufferSize: 1, refCount: false })
+      );
+    }
+    return this.aiStatus$;
   }
 
   parseContent(rawText: string, sourceName: string, sourceType: SourceType, startIndex: number): Observable<ParseResponse> {

@@ -1,10 +1,11 @@
-# Stage 1: Build Spring Boot Backend (Java 21)
+# Stage 1: Build & Verify Spring Boot Backend (Java 21)
 FROM maven:3.9.9-eclipse-temurin-21 AS backend-build
 WORKDIR /app/backend
 COPY backend/pom.xml .
 RUN mvn -q -B dependency:go-offline
 COPY backend/src ./src
-RUN mvn -q -B -DskipTests package
+# Run full unit & MockMvc integration tests before packaging the production JAR
+RUN mvn -q -B package
 
 # Stage 2: Minimal Hardened Production Runtime
 FROM eclipse-temurin:21-jre-alpine
